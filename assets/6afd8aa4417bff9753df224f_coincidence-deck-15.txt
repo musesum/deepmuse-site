@@ -1,0 +1,2739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coincidence: a post-fiat based social currency</title>
+<meta name="description" content="A post-fiat based social currency based on: who you've been around, what you were doing, when and where you've been, how it was verified, and why it matters.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%236e6e73' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23d27830'/%3E%3C/svg%3E">
+<style>
+/* Shared tokens */
+:root {
+  --paper: #ffffff;
+  --paper-2: #f5f5f7;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --line: #d2d2d7;
+  --dish: #f2f2f7;
+  --ring: rgba(110, 110, 115, .5);
+  --c-cohort: #d06afa;
+  --c-studio: #2d6fbe;
+  --c-seed: #d27830;
+  --c-ok: #62c37a;
+  --c-threat: #a43a41;
+  --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --gutter: 16px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1115;
+    --paper-2: #171a21;
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --line: #2c2f38;
+    --dish: #171a21;
+    --ring: rgba(161, 161, 166, .45);
+    --c-cohort: #aa32a4;
+    --c-studio: #497cfd;
+    --c-seed: #b07a20;
+    --c-ok: #249c74;
+    --c-threat: #b93d46;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: clamp(18px, 12px + .55vw, 20px);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Slides */
+.slide {
+  min-height: 100vh;
+  min-height: 100svh;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  padding: 64px var(--gutter) 96px;
+  border-bottom: 1px solid var(--line);
+}
+
+.slide-inner {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+
+@media (min-width: 980px) {
+  .slide { padding-left: 32px; padding-right: 32px; }
+  .slide:not(.wide):not(.solo) .slide-inner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px;
+  }
+}
+
+.text { min-width: 0; }
+.text > * { max-width: 62ch; }
+.text > .table-wrap { max-width: none; }
+
+.kicker {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+h1, h2 {
+  margin: .25em 0 .5em;
+  font-size: clamp(30px, 4.2vw, 56px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+  overflow-wrap: break-word;
+}
+
+h3 { margin: 0 0 .35em; font-size: 17px; font-weight: 600; }
+
+p { margin: 0 0 .9em; }
+
+.small {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+figure { margin: 0; min-width: 0; }
+
+figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.figure { min-width: 0; }
+
+/* Side note */
+aside.since {
+  margin: 24px 0 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--c-seed);
+  font-size: 16px;
+}
+
+aside.since h3 { font-size: 15px; }
+aside.since p { margin: 0; }
+
+/* Inline diagrams */
+figure.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+  color: var(--ink);
+}
+
+.svg-dish { fill: var(--dish); stroke: var(--line); stroke-width: 1.5; }
+.svg-ring { fill: none; stroke: var(--ring); stroke-width: 1.5; }
+.svg-mem-cohort { fill: var(--c-cohort); fill-opacity: .12; stroke: var(--c-cohort); stroke-opacity: .55; stroke-width: 1.5; }
+.svg-mem-studio { fill: var(--c-studio); fill-opacity: .12; stroke: var(--c-studio); stroke-opacity: .55; stroke-width: 1.5; }
+.svg-web path { fill: none; stroke: var(--c-seed); stroke-opacity: .8; stroke-width: 2; stroke-linecap: round; }
+.svg-dot { fill: var(--ink-2); }
+.svg-fill-cohort { fill: var(--c-cohort); }
+.svg-fill-studio { fill: var(--c-studio); }
+.svg-fill-seed { fill: var(--c-seed); }
+.svg-fill-ink2 { fill: var(--ink-2); }
+.svg-spoke line { stroke: var(--ring); stroke-width: 1.5; }
+.svg-node circle { fill: var(--paper-2); stroke: var(--line); stroke-width: 1.5; }
+.svg-chip { fill: var(--paper); stroke: var(--line); }
+.svg-edge path { fill: none; stroke: currentColor; stroke-opacity: .45; stroke-width: 1.5; stroke-linejoin: round; }
+.svg-arrow line { stroke: var(--c-studio); stroke-width: 2.5; stroke-linecap: round; }
+.svg-text, .svg-text text { fill: currentColor; font-family: var(--font); font-size: 15px; }
+.svg-text-2 text { fill: var(--ink-2); font-family: var(--font); font-size: 15px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 0 0 1em; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+thead th { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+tbody th { font-weight: 600; }
+
+/* Math */
+.math { white-space: nowrap; font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+.math i { font-style: italic; }
+.radicand { border-top: 1px solid currentColor; padding: 0 2px; margin-left: 1px; }
+
+/* Petri hosts */
+[data-petri] { width: 100%; min-width: 0; }
+[data-petri]:empty {
+  min-height: 320px;
+  border-radius: 12px;
+  background: var(--dish);
+}
+
+.petri-fallback {
+  margin: 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+/* Dish slides: the dish fits the window height beside its controls */
+@media (min-width: 900px) {
+  .slide.wide { padding-top: 40px; padding-bottom: 72px; }
+  .slide.wide .petri-stage {
+    width: 100%;
+    max-width: min(720px, max(380px, calc(100svh - 340px)));
+    justify-self: center;
+  }
+}
+
+/* Long text above a dish runs in two columns */
+@media (min-width: 980px) {
+  .slide.cols .text { column-count: 2; column-gap: 56px; }
+  .slide.cols .text > .kicker, .slide.cols .text > h2 { column-span: all; }
+  .slide.cols .text > * { break-inside: avoid; }
+}
+
+/* Device capture */
+figure.device { justify-self: center; }
+
+figure.device img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 78vh;
+  margin: 0 auto;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+}
+
+ul.plain { padding-left: 1.1em; }
+ul.plain li { margin-bottom: .6em; }
+ul.plain strong { font-weight: 600; }
+/* Deployment stages: numbered stages, bulleted steps */
+ol.steps { padding-left: 1.4em; }
+ol.steps > li { margin-bottom: .8em; font-weight: 600; }
+ol.steps ul { padding-left: 1.1em; margin: .3em 0 0; font-weight: 400; }
+ol.steps ul li { margin-bottom: .2em; }
+
+/* Deck controls */
+.deck-nav {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
+}
+
+.deck-count {
+  min-width: 4.2em;
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.deck-btn svg { width: 18px; height: 18px; }
+.deck-btn path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.deck-btn:disabled { opacity: .4; cursor: default; }
+
+:focus-visible { outline: 2px solid var(--c-studio); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Diagrams redrawn from the original slides, and the shuttle ride */
+/* the ride figure fits the window under its text */
+@media (min-width: 900px) {
+  #ride figure.diagram svg { max-height: max(300px, calc(100svh - 460px)); }
+}
+/* Bibliography */
+.refs { margin: 0; padding-left: 1.6em; font-size: 16px; line-height: 1.45; }
+.refs li { margin-bottom: .5em; padding-left: .2em; }
+.text > .refs { max-width: none; }
+@media (min-width: 980px) {
+  .refs { column-count: 2; column-gap: 48px; }
+  .refs li { break-inside: avoid; }
+}
+/* Slides 1 and 2: text takes the wider column, the illustration the narrower */
+.premise-list { margin: 0 0 .7em; padding-left: 1.1em; }
+.premise-list li { margin: 0; line-height: 1.4; }
+.premise-lead { margin: 0 0 .1em; font-weight: 600; }
+.premise-sub { margin: -.2em 0 .3em; font-size: clamp(22px, 2vw, 28px); font-weight: 600; line-height: 1.2; }
+#premise figure.diagram svg, #questions figure.diagram svg { max-width: 440px; max-height: 56vh; margin: 0 auto; }
+/* the illustration keeps the right column down to tablet width */
+@media (min-width: 600px) {
+  #premise .slide-inner, #questions .slide-inner { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; }
+}
+@media (min-width: 980px) {
+  #premise .slide-inner, #questions .slide-inner { gap: 56px; }
+}
+/* Ride diagram */
+.svg-ride-card { fill: var(--paper-2); stroke: var(--line); stroke-width: 1.5; }
+.svg-ride-card-why { fill: var(--c-seed); fill-opacity: .1; stroke: var(--c-seed); stroke-width: 1.5; }
+.svg-ride-t, .svg-ride-head, .svg-ride-why { font-family: var(--font); font-size: 21px; }
+.svg-ride-t { fill: var(--ink); }
+.svg-ride-b { font-weight: 600; }
+.svg-ride-head { fill: color-mix(in srgb, var(--c-studio), var(--ink) 30%); font-weight: 600; }
+.svg-ride-why { fill: color-mix(in srgb, var(--c-seed), var(--ink) 25%); }
+.svg-ride-arrow line { stroke: var(--c-studio); stroke-width: 2.5; stroke-linecap: round; }
+.svg-ride-arrow-why { stroke: var(--c-seed); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.svg-ride-sep text { fill: var(--ink-2); font-family: var(--font); font-size: 21px; }
+.svg-today-panel { fill: none; stroke: var(--ring); stroke-width: 1.5; }
+.svg-today-proposed { stroke-dasharray: 6 5; }
+.svg-today-chip { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.svg-today-ground { stroke: var(--line); stroke-width: 1.5; }
+.svg-today-ink { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.svg-today-box { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.svg-today-qr { fill: var(--ink); fill-rule: evenodd; }
+.svg-today-photo { fill: var(--paper); stroke: var(--c-threat); stroke-width: 1.5; }
+.svg-today-beam { fill: var(--c-studio); fill-opacity: .16; }
+.svg-today-copy { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.svg-today-halo { fill: var(--c-studio); fill-opacity: .12; stroke: var(--c-studio); stroke-opacity: .6; stroke-width: 1.5; }
+.svg-today-on { fill: var(--c-ok); }
+.svg-today-knob { fill: var(--paper); }
+.svg-connection-phone { fill: var(--paper-2); stroke: var(--ink-2); stroke-width: 1.5; }
+.svg-connection-glyph { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.svg-connection-record { fill: var(--paper-2); stroke: var(--c-ok); stroke-width: 1.5; }
+.svg-connection-title { font-weight: 600; }
+.svg-time-lane { fill: var(--dish); }
+.svg-time-met { fill: var(--c-studio); fill-opacity: .12; }
+.svg-time-proposed { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+
+/* One slide per landscape page */
+@page { size: landscape; margin: 10mm; }
+
+@media print {
+  :root {
+    --paper: #ffffff; --paper-2: #f5f5f7; --ink: #1d1d1f; --ink-2: #6e6e73;
+    --line: #d2d2d7; --dish: #f2f2f7; --ring: rgba(110, 110, 115, .5);
+    --c-cohort: #d06afa; --c-studio: #2d6fbe; --c-seed: #d27830; --c-ok: #62c37a; --c-threat: #a43a41;
+  }
+  html { scroll-snap-type: none; scroll-behavior: auto; }
+  /* fills print without the browser's background option */
+  body { font-size: 12pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2 { font-size: 24pt; }
+  .deck-nav { display: none; }
+  .slide {
+    min-height: auto;
+    padding: 0;
+    border: 0;
+    display: block;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
+  .slide:last-of-type { break-after: auto; page-break-after: auto; }
+  .slide.wide { padding: 0; }
+  /* dish slides shrink so text, dish and panel share a page */
+  .slide.wide:has([data-petri]) { zoom: .85; }
+  .slide-inner { max-width: none; gap: 20px; }
+  .slide:not(.wide):not(.solo) .slide-inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; }
+  /* the table takes the wider column */
+  #questions .slide-inner, #premise .slide-inner { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  figure.diagram svg { max-height: 60vh; }
+  figure.device img { max-height: 60vh; }
+  .slide.cols .text { column-count: 2; column-gap: 32px; }
+  .slide.cols .text > .kicker, .slide.cols .text > h2 { column-span: all; }
+  .slide.cols .text > * { break-inside: avoid; }
+  /* a dish stays whole; one that does not fit under its text starts a page */
+  [data-petri] { break-inside: avoid; }
+  .slide.wide .petri-stage { max-width: none; }
+  .refs { column-count: 2; column-gap: 32px; font-size: 10.5pt; }
+  .refs li { break-inside: avoid; }
+}
+
+</style>
+<style>
+/* Petri dish component, scoped under .petri. */
+.petri {
+  --pc-ink: var(--ink, #1d1d1f);
+  --pc-ink-2: var(--ink-2, #6e6e73);
+  --pc-paper: var(--paper, #ffffff);
+  --pc-paper-2: var(--paper-2, #f5f5f7);
+  --pc-line: var(--line, #d2d2d7);
+  --pc-dish: var(--dish, #f2f2f7);
+  --pc-ring: var(--ring, rgba(110, 110, 115, .5));
+  --pc-cohort: var(--c-cohort, #d06afa);
+  --pc-studio: var(--c-studio, #2d6fbe);
+  --pc-seed: var(--c-seed, #d27830);
+  --pc-ok: var(--c-ok, #62c37a);
+  --pc-threat: var(--c-threat, #a43a41);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  color: var(--pc-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+@media (prefers-color-scheme: dark) {
+  .petri {
+    --pc-ink: var(--ink, #f5f5f7);
+    --pc-ink-2: var(--ink-2, #a1a1a6);
+    --pc-paper: var(--paper, #0f1115);
+    --pc-paper-2: var(--paper-2, #171a21);
+    --pc-line: var(--line, #2c2f38);
+    --pc-dish: var(--dish, #171a21);
+    --pc-ring: var(--ring, rgba(161, 161, 166, .45));
+    --pc-cohort: var(--c-cohort, #aa32a4);
+    --pc-studio: var(--c-studio, #497cfd);
+    --pc-seed: var(--c-seed, #b07a20);
+    --pc-ok: var(--c-ok, #249c74);
+    --pc-threat: var(--c-threat, #b93d46);
+  }
+}
+.petri [hidden] { display: none !important; }
+.petri *, .petri *::before, .petri *::after { box-sizing: border-box; }
+
+/* stage */
+.petri-stage { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.petri-stage canvas { display: block; max-width: 100%; border-radius: 50%; touch-action: manipulation; cursor: crosshair; }
+.petri-stage canvas:focus-visible { outline: 2px solid var(--pc-ink); outline-offset: 4px; }
+.petri-card {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--pc-paper-2);
+  border: 1px solid var(--pc-line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+/* definition lists in the card and the threat panel */
+.petri-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0; }
+.petri-dl dt { color: var(--pc-ink-2); }
+.petri-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+/* controls */
+.petri-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.petri-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.petri-field-label { font-size: 13px; color: var(--pc-ink-2); }
+.petri-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  max-width: 100%;
+  border: 1px solid var(--pc-line);
+  border-radius: 20px;
+  background: var(--pc-paper-2);
+}
+.petri-btn, .petri-switch {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--pc-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.petri-btn:hover { background: var(--pc-line); }
+.petri-btn[aria-pressed="true"] { background: var(--pc-ink); color: var(--pc-paper); }
+.petri-btn:focus-visible, .petri-switch:focus-visible { outline: 2px solid var(--pc-ink); outline-offset: 2px; }
+.petri-switch { display: inline-flex; align-items: center; gap: 10px; padding: 0 12px 0 4px; border: 1px solid var(--pc-line); background: var(--pc-paper-2); }
+.petri-track { position: relative; width: 36px; height: 22px; border-radius: 11px; background: var(--pc-line); flex: none; }
+.petri-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pc-paper);
+  transition: transform .15s ease;
+}
+.petri-switch[aria-checked="true"] .petri-track { background: var(--pc-ink); }
+.petri-switch[aria-checked="true"] .petri-track::after { transform: translateX(14px); }
+.petri-range { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 13px; color: var(--pc-ink-2); }
+.petri-range input { flex: 1; min-width: 0; min-height: 36px; accent-color: var(--pc-ink); }
+.petri-range output { min-width: 2.5em; text-align: right; color: var(--pc-ink); }
+.petri-num { font-variant-numeric: tabular-nums; }
+
+/* panel */
+.petri-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; font-size: 14px; }
+.petri-panel p { margin: 0 0 6px; }
+.petri-sec { padding-top: 12px; border-top: 1px solid var(--pc-line); }
+.petri-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.petri-stack { display: grid; }
+.petri-variant { grid-area: 1 / 1; visibility: hidden; }
+.petri-variant.is-on { visibility: visible; }
+.petri-tech { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--pc-ink-2); }
+.petri-tag { padding: 1px 8px; border: 1px solid var(--pc-line); border-radius: 10px; font-size: 12px; color: var(--pc-ink); }
+.petri-not { color: var(--pc-ink-2); }
+.petri-live { color: var(--pc-ink); }
+.petri-note { margin: 0; font-size: 13px; color: var(--pc-ink-2); }
+
+/* legend */
+.petri-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--pc-ink-2); min-width: 0; }
+.petri-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.petri-sw { flex: none; overflow: visible; }
+.petri-f-ink2 { fill: var(--pc-ink-2); }
+.petri-f-cohort { fill: var(--pc-cohort); }
+.petri-f-studio { fill: var(--pc-studio); }
+.petri-f-threat { fill: var(--pc-threat); }
+.petri-s-dish { stroke: var(--pc-dish); stroke-width: 1.5; }
+.petri-faded { opacity: .45; }
+.petri-faint { opacity: .25; }
+.petri-l-ink2, .petri-l-ok, .petri-l-seed, .petri-l-threat { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.petri-l-ink2 { stroke: var(--pc-ink-2); }
+.petri-l-ok { stroke: var(--pc-ok); }
+.petri-l-seed { stroke: var(--pc-seed); stroke-width: 2; }
+.petri-l-threat { stroke: var(--pc-threat); }
+.petri-dashed { stroke-dasharray: 3 2.5; }
+
+/* desktop: stage left, controls and panel right */
+@media (min-width: 900px) {
+  .petri {
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    grid-template-areas: "stage controls" "stage panel" "stage legend";
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .petri-stage { grid-area: stage; }
+  .petri-controls { grid-area: controls; }
+  .petri-panel { grid-area: panel; }
+  .petri-legend { grid-area: legend; }
+  .petri-card {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 46%);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petri-track::after { transition: none; }
+}
+
+/* print: dish left, controls and panel right, compact, at any page width */
+@media print {
+  .petri {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-areas: "stage controls" "stage panel" "stage legend";
+    grid-template-rows: auto auto 1fr;
+    gap: 10px 28px;
+    align-items: start;
+    font-size: 13px;
+  }
+  .petri-stage { grid-area: stage; }
+  .petri-controls { grid-area: controls; gap: 8px; }
+  .petri-field { gap: 4px; }
+  .petri-panel { grid-area: panel; gap: 8px; font-size: 13px; }
+  .petri-sec { padding-top: 8px; }
+  .petri-legend { grid-area: legend; }
+  /* the canvas keeps its screen bitmap and scales to the column */
+  .petri-stage canvas { width: 100% !important; height: auto !important; }
+  .petri-card { position: absolute; left: 0; bottom: 0; width: min(280px, 46%); }
+  .petri-btn, .petri-switch { min-height: 26px; padding: 0 10px; font-size: 13px; }
+  .petri-switch { padding: 0 10px 0 3px; }
+  .petri-range input { min-height: 26px; }
+}
+
+</style>
+<script type="module">
+const M_data = (() => {
+// Petri dish content: communities, Where stops, When windows, Johnson limit, threats.
+
+const COMMUNITIES = [
+  { id: 'cohort', name: 'your cohort', yours: true, color: '--c-cohort' },
+  { id: 'studio', name: 'your studio', yours: true, color: '--c-studio' },
+  { id: 'market', name: 'a community you are not in', yours: false, color: '--ink-2' },
+];
+
+// The app's Where steps. A live record stores your own phone's GPS position, so live records count by radio alone.
+const BOUNDARIES = [
+  { id: 'room', label: 'room', d: 10, fuzz: 1.9, kind: 'signal', tech: 'Bluetooth signal strength', built: true,
+    says: 'A direct signal of −80 dBm or more.',
+    not: 'Not metres. Published measurements put the spread of signal strength in a crowd at 16.5 dB, and a live relay or a directional antenna far away can present the signal of a phone in the room.' },
+  { id: 'building', label: 'building', d: 210, kind: 'route', tech: 'Bluetooth signal strength and relay through other phones', built: true,
+    says: 'A weaker direct signal, or a beacon relayed over up to seven hops.',
+    not: 'A hop count is the length of a route, not a distance, and any relay can set it.' },
+  { id: 'city', label: 'city', d: 25000, kind: 'place', tech: 'the GPS position stored with a cast', built: true,
+    says: 'Someone who posted within 25 km of where your phone is now. In the dish, every beacon has posted its position within the When window.',
+    not: 'The position is a claim by whoever posted. Checks against DePIN, FOAM and Witness are shown in the app, and none is made yet.' },
+  { id: 'earth', label: 'Earth', d: Infinity, kind: 'graph', tech: 'the social graph, over the internet', built: true,
+    says: 'Everyone, wherever their records were made.',
+    not: 'No radio or place evidence at all.' },
+];
+
+const WHEN = [
+  { id: 'now', label: 'now' },
+  { id: 'hours', label: 'hours' },
+  { id: 'days', label: 'days' },
+  { id: 'weeks', label: 'weeks' },
+];
+
+const JOHNSON = {
+  title: 'Johnson limit',
+  states: { same: 'repairs to one room', list: 'on the short list', apart: 'too different to repair' },
+};
+
+const THREATS = [
+  { id: 'keys', label: 'Many keys, one hand',
+    brings: 'Modified software that signs as several identities from one device.',
+    shows: 'Six identities on one spot.',
+    affects: 'Each key adds a signed sighting and inflates a count.',
+    limit: 'Count each known group once. That needs to know who controls which key, and the records do not say.',
+    open: 'In a test of the current counting rule, three keys in one hand earned three credited epochs.' },
+  { id: 'relay', label: 'A relay',
+    brings: 'Two cooperating radios, one near you and one far away.',
+    shows: 'Far phones appear inside the room boundary.',
+    affects: 'A fresh, signed exchange looks local. The position stored with it is your own phone\'s, so it cannot reveal the relay.',
+    limit: 'Only a measured distance could bound it. Freshness, signatures, hop marks and GPS positions do not.',
+    open: 'No relay has been tested over real radios here.' },
+  { id: 'account', label: 'A borrowed account',
+    brings: 'Credentials, or an account whose owner cooperates.',
+    shows: 'A member you know, with the device in another hand.',
+    affects: 'Whatever trust that name had earned.',
+    limit: 'Binding keys to accounts, with revocation and recovery. Proposed, not built.',
+    open: 'Today the id in an exchange is a claim, so nothing needs to be stolen.' },
+  { id: 'insiders', label: 'People in the room',
+    brings: 'Willing people with access, time and real contacts.',
+    shows: 'A tight group whose members vouch for one another.',
+    affects: 'Valid records from separate, real people.',
+    limit: 'Rosters, scoped badges and independent witnesses add evidence, at a cost in privacy.',
+    open: 'Friends who travel together look the same. Correlation is not collusion.' },
+  { id: 'history', label: 'A manufactured history',
+    brings: 'Time: a group that builds a record over weeks.',
+    shows: 'A dense web among the group.',
+    affects: 'A history that resembles a real one.',
+    limit: 'Weigh only histories that were corroborated separately, and test against groups that adapt.',
+    open: 'Unproven. This is the hypothesis the project most needs to test.' },
+  { id: 'forged', label: 'A made-up log',
+    brings: 'A list of who was probably there, with no radio in the room.',
+    shows: 'An outsider beyond the Johnson limit.',
+    affects: 'Nothing: the list is too far from the room record to be repaired into it.',
+    limit: 'The Johnson limit is the ceiling of that repair. A list that guesses enough of the room is repaired like an honest log.',
+    open: 'Repair reads logs. It says nothing about how a log was heard, so a relay or a borrowed phone still passes.' },
+];
+
+const COPY = { simulated: 'Simulated gathering with invented people.', you: 'you', epoch: 'epoch' };
+
+return { COMMUNITIES, BOUNDARIES, WHEN, JOHNSON, THREATS, COPY };
+})();
+const M_model = (() => {
+// Petri dish model: a deterministic simulated gathering seen from one phone. Pure, no DOM.
+const {COMMUNITIES, BOUNDARIES} = M_data;
+const TAU = Math.PI * 2;
+
+function prng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Integer hash of a list of integers, used to seed per-pair and per-beacon streams.
+function mix(...xs) {
+  let h = 0x9e3779b9;
+  for (const x of xs) {
+    h = Math.imul(h ^ (x | 0), 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+  }
+  return h >>> 0;
+}
+
+const ANCHORS = [[0.04, 0.10], [1, 0.30], [3, 0.42], [10, 0.56], [30, 0.68], [100, 0.80], [1000, 0.89], [10000, 0.935], [1e7, 0.985]];
+
+function radiusOf(d) {
+  if (d <= 0) return 0;
+  if (d < ANCHORS[0][0]) return ANCHORS[0][1] * d / ANCHORS[0][0];
+  const last = ANCHORS[ANCHORS.length - 1];
+  if (d >= last[0]) return last[1];
+  for (let i = 1; i < ANCHORS.length; i++) {
+    const [d1, r1] = ANCHORS[i];
+    if (d < d1) {
+      const [d0, r0] = ANCHORS[i - 1];
+      return r0 + (r1 - r0) * (Math.log10(d) - Math.log10(d0)) / (Math.log10(d1) - Math.log10(d0));
+    }
+  }
+  return last[1];
+}
+
+function distanceOf(r) {
+  if (r <= 0) return 0;
+  if (r < ANCHORS[0][1]) return ANCHORS[0][0] * r / ANCHORS[0][1];
+  const last = ANCHORS[ANCHORS.length - 1];
+  if (r >= last[1]) return last[0];
+  for (let i = 1; i < ANCHORS.length; i++) {
+    const [d1, r1] = ANCHORS[i];
+    if (r < r1) {
+      const [d0, r0] = ANCHORS[i - 1];
+      const l0 = Math.log10(d0);
+      return 10 ** (l0 + (Math.log10(d1) - l0) * (r - r0) / (r1 - r0));
+    }
+  }
+  return last[0];
+}
+
+function repairRadii(s, t) {
+  // clamp keeps s < 2 finite
+  const johnsonExact = s - Math.sqrt(Math.max(0, s * (s - t - 1)));
+  return { unique: Math.floor(t / 2), johnsonExact, johnson: Math.ceil(johnsonExact) - 1 };
+}
+
+// Default repair budget for a room record of s handles: two thirds, as in 15 handles and 10 symbols.
+function defaultT(s) {
+  return Math.max(1, Math.min(s - 1, Math.round(2 * s / 3)));
+}
+
+// The app's Where thresholds (docs/poc/app-v3-where-gps.md).
+const ROOM_DBM = -80;
+const CITY_M = 25000;
+
+function rssiAt(d, noiseDb) {
+  return -51.3 - 28.7 * Math.log10(Math.max(d, 0.1)) + noiseDb;
+}
+
+function hearProb(d) {
+  if (d <= 10) return 1;
+  if (d >= 40) return 0;
+  return (40 - d) / 30;
+}
+
+const MET_DAYS = [0.05, 0.3, 1, 2, 5, 9, 20];
+
+function gaussian(r) {
+  return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r());
+}
+
+function logUniform(r, lo, hi) {
+  return lo * (hi / lo) ** r();
+}
+
+function communityDraw(r) {
+  const u = r();
+  if (u < 0.34) return 'cohort';
+  if (u < 0.56) return 'studio';
+  if (u < 0.72) return 'market';
+  return null;
+}
+
+// Bearing of each community's cluster in the room, radians; the rest stand anywhere.
+const BEARING = { cohort: 2.5, studio: -0.64, market: 1.05 };
+
+function bearingDraw(r, community) {
+  const mid = BEARING[community];
+  return mid === undefined ? TAU * r() : mid + 0.42 * gaussian(r);
+}
+
+function handleOf(r) {
+  return Math.floor(r() * 0x10000).toString(16).padStart(4, '0');
+}
+
+function metFor(r, community) {
+  if (community === 'cohort' || community === 'studio') {
+    const n = Math.floor(r() * 6);
+    const met = [];
+    for (let i = 0; i < n; i++) {
+      const u = r();
+      const how = u < 0.7 ? 'exchange' : u < 0.85 ? 'touch' : 'measured';
+      // touch entries skip the most recent slot: only the two seeded taps are this hour
+      const pool = how === 'touch' ? MET_DAYS.slice(1) : MET_DAYS;
+      met.push({ daysAgo: pool[Math.floor(r() * pool.length)], how });
+    }
+    return met;
+  }
+  if (r() < 0.1) return [{ daysAgo: MET_DAYS[Math.floor(r() * MET_DAYS.length)], how: 'hop' }];
+  return [];
+}
+
+function makeWorld(seed = 7) {
+  const r = prng(mix(seed, 1));
+  const beacons = [];
+  const add = (kind, zone, d, angle, community) => {
+    const handle = handleOf(r);
+    const noiseDb = Math.max(-16.5, Math.min(16.5, 8 * gaussian(r)));
+    // the retired ranging draw: keeps every seeded world unchanged
+    if (zone === 'room') r();
+    const b = {
+      id: beacons.length + 1, kind, zone,
+      ax: d * Math.cos(angle), ay: d * Math.sin(angle),
+      community, handle, noiseDb,
+      met: metFor(r, community),
+      traveller: null,
+    };
+    beacons.push(b);
+    return b;
+  };
+  const near = (d) => d * (0.9 + 0.2 * r());
+
+  const person = (lo, hi) => {
+    const community = communityDraw(r);
+    return add('person', 'room', logUniform(r, lo, hi), bearingDraw(r, community), community);
+  };
+  for (let i = 0; i < 30; i++) person(0.8, 10);
+  for (let i = 0; i < 14; i++) person(10, 38);
+  add('place', 'room', near(4), TAU * r(), 'cohort');
+  add('place', 'room', near(18), TAU * r(), 'cohort');
+  add('thing', 'room', near(2), TAU * r(), 'studio');
+  add('thing', 'room', near(35), TAU * r(), null);
+
+  const GX = 95, GY = -70;
+  for (let i = 0; i < 6; i++) {
+    const rr = 12 * Math.sqrt(r()), a = TAU * r();
+    const x = GX + rr * Math.cos(a), y = GY + rr * Math.sin(a);
+    add('person', 'venue', Math.hypot(x, y), Math.atan2(y, x), 'studio');
+  }
+  for (let i = 0; i < 8; i++) add('person', 'venue', logUniform(r, 40, 600), TAU * r(), communityDraw(r));
+  for (let i = 0; i < 6; i++) add('person', 'city', logUniform(r, 1500, 8000), TAU * r(), communityDraw(r));
+
+  // travellers: two studio and two unaffiliated room people commute to the second gathering
+  const roomPeople = beacons.filter((b) => b.zone === 'room' && b.kind === 'person');
+  const pick = (community) => {
+    const found = roomPeople.filter((b) => b.community === community && !b.traveller).slice(0, 2);
+    for (const b of roomPeople) {
+      if (found.length >= 2) break;
+      if (b.community === 'market' && !b.traveller && !found.includes(b)) {
+        b.community = community;
+        found.push(b);
+      }
+    }
+    return found;
+  };
+  [...pick('studio'), ...pick(null)].forEach((b, i) => {
+    const rr = 8 * Math.sqrt(r()), a = TAU * r();
+    b.traveller = { bx: GX + rr * Math.cos(a), by: GY + rr * Math.sin(a), period: 48, phase: i * TAU / 4 };
+  });
+
+  // you tapped phones this hour with the two nearest members who stay in the room
+  beacons.filter((b) => b.kind === 'person' && !b.traveller && (b.community === 'cohort' || b.community === 'studio'))
+    .sort((a, b) => Math.hypot(a.ax, a.ay) - Math.hypot(b.ax, b.ay)).slice(0, 2)
+    .forEach((b) => b.met.push({ daysAgo: 0.02, how: 'touch' }));
+
+  // people elsewhere on Earth, past the 25 km city limit; drawn last so the room stays as seeded
+  for (let i = 0; i < 6; i++) add('person', 'earth', logUniform(r, 30000, 9000000), TAU * r(), communityDraw(r));
+
+  return { seed, you: { id: 0, kind: 'person', ax: 0, ay: 0 }, beacons, communities: COMMUNITIES };
+}
+
+// Drift phase key: colocated threat groups move together.
+function driftKey(b) {
+  const t = b.threat;
+  if (t && (t.id === 'keys' || t.id === 'insiders' || t.id === 'history')) return 100000 + t.id.length;
+  return b.id;
+}
+
+function drift(seed, key, ax, ay, cap, tSec) {
+  const r = prng(mix(seed, 2, key));
+  const p1 = TAU * r(), p2 = TAU * r(), p3 = TAU * r(), p4 = TAU * r();
+  const w1 = TAU / (20 + 20 * r()), w2 = TAU / (7 + 9 * r());
+  const amp = Math.min(0.06 * Math.hypot(ax, ay), cap);
+  return {
+    x: ax + amp * (0.6 * Math.sin(w1 * tSec + p1) + 0.4 * Math.sin(w2 * tSec + p2)),
+    y: ay + amp * (0.6 * Math.sin(w1 * tSec + p3) + 0.4 * Math.sin(w2 * tSec + p4)),
+  };
+}
+
+function positionsAt(world, tSec) {
+  const pos = new Map([[0, { x: 0, y: 0 }]]);
+  for (const b of world.beacons) {
+    const cap = b.zone === 'room' ? 1.5 : 15;
+    if (b.traveller) {
+      const { bx, by, period, phase } = b.traveller;
+      const u = 0.5 + 0.5 * Math.sin(TAU * tSec / period + phase);
+      const k = u * u * (3 - 2 * u);
+      pos.set(b.id, { x: b.ax + (bx - b.ax) * k, y: b.ay + (by - b.ay) * k });
+      continue;
+    }
+    const p = drift(world.seed, driftKey(b), b.ax, b.ay, cap, tSec);
+    if (b.apparent) p.apparent = drift(world.seed, driftKey(b), b.apparent.ax, b.apparent.ay, 1.5, tSec);
+    pos.set(b.id, p);
+  }
+  return pos;
+}
+
+function heardAt(p) {
+  return p.apparent || p;
+}
+
+function logsFor(world, pos, epoch) {
+  // a forger has no radio: nobody hears it, its log is the forged list
+  const bodies = [world.you, ...world.beacons.filter((b) => !b.forgedLog)];
+  const logs = new Map(bodies.map((b) => [b.id, new Set()]));
+  // beacons that share one device share one radio
+  const radio = new Map();
+  let deviceRadio = null;
+  for (const b of bodies) {
+    if (b.sameDevice) deviceRadio = deviceRadio ?? b.id;
+    radio.set(b.id, b.sameDevice ? deviceRadio : b.id);
+  }
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i], pa = heardAt(pos.get(a.id));
+    for (let j = i + 1; j < bodies.length; j++) {
+      const b = bodies[j], pb = heardAt(pos.get(b.id));
+      const d = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+      const p = hearProb(d);
+      if (p <= 0) continue;
+      const ra = radio.get(a.id), rb = radio.get(b.id);
+      const heard = ra === rb || prng(mix(world.seed, 3, epoch, Math.min(ra, rb), Math.max(ra, rb)))() < p;
+      if (heard) {
+        logs.get(a.id).add(b.id);
+        logs.get(b.id).add(a.id);
+      }
+    }
+  }
+  for (const b of world.beacons) if (b.forgedLog) logs.set(b.id, new Set(b.forgedLog));
+  return logs;
+}
+
+// Sightings in one log and not the other, counted on the larger side: swaps once, a short or padded log in full.
+function wrongPoints(a, b) {
+  let onlyA = 0, onlyB = 0;
+  for (const x of a) if (!b.has(x)) onlyA++;
+  for (const x of b) if (!a.has(x)) onlyB++;
+  return Math.max(onlyA, onlyB);
+}
+
+function classify(world, logs, t) {
+  const yours = new Set(logs.get(0));
+  yours.add(0);
+  const s = yours.size;
+  const tt = Math.max(1, Math.min(s - 1, t ?? defaultT(s)));
+  const { unique, johnson } = repairRadii(s, tt);
+  const out = new Map();
+  for (const b of world.beacons) {
+    const log = logs.get(b.id);
+    if (!log || log.size === 0) continue;
+    const mine = new Set(log);
+    mine.add(b.id);
+    const wrong = wrongPoints(mine, yours);
+    out.set(b.id, { wrong, state: wrong <= unique ? 'same' : wrong <= johnson ? 'list' : 'apart' });
+  }
+  return out;
+}
+
+// Hops for a beacon you did not hear directly: a neighbour relays it, so at least 2.
+function hopsOf(b, d) {
+  const h = Math.max(2, Math.ceil(d / 30));
+  return h <= 7 ? h : 0;
+}
+
+const STOPS = BOUNDARIES.map((x) => x.id);
+
+// As in the app at When now: a live record carries your own phone's position, so only the radio counts.
+// A relay ghost is heard at the spot it appears at (ctx.d is the apparent distance).
+function stopOf(ctx, b) {
+  const { d, heard, rssi } = ctx;
+  if (heard) return rssi >= ROOM_DBM ? 'room' : 'building';
+  if (hopsOf(b, d)) return 'building';
+  // no live record: a cast posted within 25 km counts at city
+  return d <= CITY_M ? 'city' : 'earth';
+}
+
+function passes(stop, selected) {
+  return STOPS.indexOf(stop) <= STOPS.indexOf(selected);
+}
+
+const WINDOW_DAYS = { now: 0.007, hours: 0.3, days: 3, weeks: 30 };
+
+function webFor(world, when) {
+  const limit = WINDOW_DAYS[when];
+  const out = [];
+  for (const b of world.beacons) {
+    const inside = b.met.filter((m) => m.daysAgo <= limit);
+    if (inside.length) out.push({ id: b.id, n: inside.length, last: Math.min(...inside.map((m) => m.daysAgo)) });
+  }
+  return out;
+}
+
+function cloneWorld(world) {
+  return {
+    ...world,
+    you: { ...world.you },
+    beacons: world.beacons.map((b) => ({
+      ...b,
+      met: b.met.map((m) => ({ ...m })),
+      traveller: b.traveller && { ...b.traveller },
+      ...(b.apparent && { apparent: { ...b.apparent } }),
+      ...(b.threat && { threat: { ...b.threat } }),
+      ...(b.forgedLog && { forgedLog: new Set(b.forgedLog) }),
+    })),
+  };
+}
+
+function withThreat(world, id) {
+  const w = cloneWorld(world);
+  const r = prng(mix(world.seed, 4, id.length, id.charCodeAt(0)));
+  let next = Math.max(0, ...w.beacons.map((b) => b.id)) + 1;
+  const polar = (d, a) => [d * Math.cos(a), d * Math.sin(a)];
+  const around = (x, y, radius) => {
+    const rr = radius * Math.sqrt(r()), a = TAU * r();
+    return [x + rr * Math.cos(a), y + rr * Math.sin(a)];
+  };
+  const add = (kind, zone, [ax, ay], role, extra = {}) => {
+    const b = {
+      id: next++, kind, zone, ax, ay, community: null, handle: handleOf(r),
+      noiseDb: Math.max(-16.5, Math.min(16.5, 8 * gaussian(r))),
+      met: [], traveller: null, threat: { id, role }, ...extra,
+    };
+    w.beacons.push(b);
+    return b;
+  };
+
+  if (id === 'keys') {
+    const [cx, cy] = polar(5.5, TAU * r());
+    for (let i = 0; i < 6; i++) add('person', 'room', around(cx, cy, 0.1), 'key', { sameDevice: true });
+  } else if (id === 'relay') {
+    const near = polar(5 * (0.9 + 0.2 * r()), TAU * r());
+    const far = polar(3000 * (0.9 + 0.2 * r()), TAU * r());
+    add('thing', 'room', near, 'endpoint');
+    add('thing', 'city', far, 'endpoint-far');
+    for (let i = 0; i < 3; i++) {
+      const [px, py] = around(near[0], near[1], 2);
+      add('person', 'city', around(far[0], far[1], 30), 'ghost', { apparent: { ax: px, ay: py } });
+    }
+  } else if (id === 'account') {
+    const members = w.beacons.filter((b) => b.community === 'cohort' && !b.threat);
+    const target = members.find((b) => b.met.length >= 3)
+      || members.reduce((best, b) => (b.met.length > best.met.length ? b : best), members[0]);
+    if (target) target.threat = { id: 'account', role: 'taken' };
+  } else if (id === 'insiders' || id === 'history') {
+    const [cx, cy] = polar(7, TAU * r());
+    for (let i = 0; i < 4; i++) {
+      const met = id === 'history'
+        ? Array.from({ length: 6 }, (_, k) => ({ daysAgo: 0.5 + k * 3.9, how: 'exchange' }))
+        : [];
+      add('person', 'room', around(cx, cy, 0.75), id === 'history' ? 'history' : 'insider', { met });
+    }
+  } else if (id === 'forged') {
+    const yours = [...(logsFor(world, positionsAt(world, 0), 0).get(0) || [])];
+    const outside = world.beacons.filter((b) => (b.zone === 'venue' || b.zone === 'city') && !yours.includes(b.id));
+    const take = (list, n) => {
+      const pool = [...list], got = [];
+      while (got.length < n && pool.length) got.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+      return got;
+    };
+    const forgedLog = new Set([...take(yours, 5), ...take(outside, 9).map((b) => b.id)]);
+    add('person', 'venue', polar(400, TAU * r()), 'forger', { forgedLog });
+  }
+  return w;
+}
+
+function agoText(daysAgo) {
+  if (daysAgo < 1) {
+    const h = Math.max(1, Math.round(daysAgo * 24));
+    return `last met ${h} ${h === 1 ? 'hour' : 'hours'} ago`;
+  }
+  const n = Math.round(daysAgo);
+  return `last met ${n} ${n === 1 ? 'day' : 'days'} ago`;
+}
+
+function howOf(stop, ctx, b) {
+  if (ctx.heard) return stop === 'room' ? 'a direct signal of −80 dBm or more' : 'a weaker direct signal';
+  const h = hopsOf(b, ctx.d);
+  if (h) return `relayed by other phones, ${h} hops`;
+  if (stop === 'city') return 'a cast posted within 25 km; its position is a claim';
+  return 'the social graph only';
+}
+
+function card(world, b, ctx) {
+  const stop = stopOf(ctx, b);
+  const community = world.communities.find((c) => c.id === b.community);
+  const member = community && community.yours;
+  const last = b.met.length ? Math.min(...b.met.map((m) => m.daysAgo)) : null;
+  return {
+    who: member ? `a member of ${community.name}` : `handle ${b.handle}, changes every 600 s`,
+    what: `a ${b.kind}`,
+    when: ctx.heard ? 'this epoch' : last === null ? 'not met' : agoText(last),
+    where: BOUNDARIES.find((x) => x.id === stop).label,
+    how: howOf(stop, ctx, b),
+    why: member ? `you share ${community.name}` : 'no shared community',
+  };
+}
+
+return { prng, ANCHORS, radiusOf, distanceOf, repairRadii, defaultT, ROOM_DBM, CITY_M, rssiAt, hearProb, makeWorld, positionsAt, logsFor, wrongPoints, classify, hopsOf, STOPS, stopOf, passes, webFor, withThreat, card };
+})();
+const M_view = (() => {
+// Petri dish view: canvas dish, controls, panel and legend mounted into one root.
+const {BOUNDARIES, WHEN, JOHNSON, THREATS, COPY, COMMUNITIES} = M_data;
+const {makeWorld, withThreat, positionsAt, logsFor, classify, webFor, stopOf, passes, rssiAt, radiusOf, repairRadii, defaultT, card,} = M_model;
+const TAU = Math.PI * 2;
+const EPOCH_SEC = 6;
+const MAX_SIZE = 720;
+const HIT_PX = 18;
+const RINGS = [[1, '1 m'], [10, '10 m'], [100, '100 m'], [1000, '1 km']];
+const FONT = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
+const CARD_KEYS = [['who', 'Who'], ['what', 'What'], ['when', 'When'], ['where', 'Where'], ['how', 'How'], ['why', 'Why']];
+const THREAT_LINES = [['brings', 'Brings'], ['shows', 'Shows'], ['affects', 'Affects'], ['limit', 'Limit'], ['open', 'Open']];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Token name, light fallback, dark fallback; petri.css resolves --pc-* from the page tokens.
+const TOKENS = {
+  ink: ['--pc-ink', '#1d1d1f', '#f5f5f7'],
+  ink2: ['--pc-ink-2', '#6e6e73', '#a1a1a6'],
+  line: ['--pc-line', '#d2d2d7', '#2c2f38'],
+  dish: ['--pc-dish', '#f2f2f7', '#171a21'],
+  ring: ['--pc-ring', 'rgba(110,110,115,.5)', 'rgba(161,161,166,.45)'],
+  cohort: ['--pc-cohort', '#d06afa', '#aa32a4'],
+  studio: ['--pc-studio', '#2d6fbe', '#497cfd'],
+  seed: ['--pc-seed', '#d27830', '#b07a20'],
+  ok: ['--pc-ok', '#62c37a', '#249c74'],
+  threat: ['--pc-threat', '#a43a41', '#b93d46'],
+};
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function el(tag, attrs = {}, kids = []) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'text') n.textContent = v;
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of [].concat(kids)) if (kid) n.append(kid);
+  return n;
+}
+
+function svgEl(tag, attrs = {}) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+
+// Legend swatch: a 16 px inline SVG with the given children.
+function swatch(...kids) {
+  const s = svgEl('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true', class: 'petri-sw' });
+  for (const k of kids) s.append(k);
+  return s;
+}
+
+function shapeSvg(kind, cls) {
+  if (kind === 'place') return svgEl('rect', { x: 3.5, y: 3.5, width: 9, height: 9, rx: 2.5, class: cls });
+  if (kind === 'thing') return svgEl('path', { d: 'M8 2 L14 8 L8 14 L2 8 Z', class: cls });
+  return svgEl('circle', { cx: 8, cy: 8, r: 5, class: cls });
+}
+
+function threatSvg(id) {
+  const c = 'petri-f-threat';
+  if (id === 'keys') return [6, 8, 10].map((x, i) => svgEl('circle', { cx: x, cy: 10 - i * 2, r: 3, class: `${c} petri-s-dish` }));
+  if (id === 'relay') return [svgEl('path', { d: 'M3.5 11 Q8 1 12.5 11', class: 'petri-l-threat petri-dashed' }), svgEl('path', { d: 'M3.5 8.5 L6 11 L3.5 13.5 L1 11 Z', class: c }), svgEl('path', { d: 'M12.5 8.5 L15 11 L12.5 13.5 L10 11 Z', class: c })];
+  if (id === 'account') return [svgEl('path', { d: 'M8 3 A5 5 0 0 0 8 13 Z', class: 'petri-f-cohort' }), svgEl('path', { d: 'M8 3 A5 5 0 0 1 8 13 Z', class: c })];
+  if (id === 'forged') return [svgEl('circle', { cx: 8, cy: 8, r: 5, class: 'petri-l-threat' }), svgEl('path', { d: 'M3 13 L13 3', class: 'petri-l-threat' })];
+  return [svgEl('circle', { cx: 8, cy: 8, r: 6.5, class: 'petri-l-threat petri-dashed' }), svgEl('circle', { cx: 8, cy: 8, r: 2.5, class: c })];
+}
+
+function convexHull(pts) {
+  if (pts.length < 3) return pts.slice();
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [], upper = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+// Padded hull: hull of a small circle around each point.
+function paddedHull(pts, pad) {
+  const ring = [];
+  for (const [x, y] of pts) for (let k = 0; k < 12; k++) ring.push([x + pad * Math.cos(k * TAU / 12), y + pad * Math.sin(k * TAU / 12)]);
+  return convexHull(ring);
+}
+
+// Closed path through edge midpoints with vertices as control points.
+function smoothPath(g, hull) {
+  const n = hull.length;
+  if (n < 3) return;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(hull[n - 1], hull[0]);
+  g.beginPath();
+  g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const m = mid(hull[i], hull[(i + 1) % n]);
+    g.quadraticCurveTo(hull[i][0], hull[i][1], m[0], m[1]);
+  }
+  g.closePath();
+}
+
+function markPath(g, kind, x, y, r) {
+  g.beginPath();
+  if (kind === 'place') {
+    const s = r * 0.9, k = Math.min(2.5, s / 2);
+    g.moveTo(x - s + k, y - s);
+    g.arcTo(x + s, y - s, x + s, y + s, k);
+    g.arcTo(x + s, y + s, x - s, y + s, k);
+    g.arcTo(x - s, y + s, x - s, y - s, k);
+    g.arcTo(x - s, y - s, x + s, y - s, k);
+    g.closePath();
+  } else if (kind === 'thing') {
+    const s = r * 1.25;
+    g.moveTo(x, y - s);
+    g.lineTo(x + s, y);
+    g.lineTo(x, y + s);
+    g.lineTo(x - s, y);
+    g.closePath();
+  } else {
+    g.arc(x, y, r, 0, TAU);
+  }
+}
+
+function mountPetri(root, options = {}) {
+  const seed = options.seed ?? 7;
+  const init = { where: 'earth', when: 'now', johnson: false, t: null, threat: null, ...(options.initial || {}) };
+  const controls = options.controls || ['where', 'when', 'johnson', 'threat'];
+  const state = { where: init.where, when: init.when, johnson: !!init.johnson, t: init.t, threat: init.threat };
+
+  const probe = document.createElement('canvas').getContext('2d');
+  const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
+  const darkMq = matchMedia('(prefers-color-scheme: dark)');
+  let colors = {};
+  // true between beforeprint and afterprint: the printed page is light
+  let printing = false;
+
+  // Resolve any CSS colour to rgba with a scaled alpha.
+  function rgba(color, a) {
+    probe.fillStyle = '#000';
+    probe.fillStyle = color;
+    const s = probe.fillStyle;
+    if (s[0] === '#') {
+      const v = parseInt(s.slice(1), 16);
+      return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
+    }
+    const m = s.match(/[\d.]+/g) || [0, 0, 0];
+    return `rgba(${m[0]},${m[1]},${m[2]},${(m[3] === undefined ? 1 : +m[3]) * a})`;
+  }
+
+  function readColors() {
+    const cs = getComputedStyle(root);
+    const dark = darkMq.matches;
+    colors = Object.fromEntries(Object.entries(TOKENS).map(([k, [name, light, darkFb]]) => [k, printing ? light : cs.getPropertyValue(name).trim() || (dark ? darkFb : light)]));
+  }
+
+  // DOM
+  root.classList.add('petri');
+  root.textContent = '';
+  const canvas = el('canvas', { tabindex: 0, role: 'img' });
+  const cardBox = el('div', { class: 'petri-card', hidden: true, 'aria-live': 'polite' });
+  const stage = el('div', { class: 'petri-stage' }, [canvas, cardBox]);
+  const controlsBox = el('div', { class: 'petri-controls' });
+  const panel = el('div', { class: 'petri-panel' });
+  const legend = el('ul', { class: 'petri-legend', 'aria-label': 'Legend' });
+  root.append(stage, controlsBox, panel, legend);
+  const g = canvas.getContext('2d');
+
+  const ui = {};
+
+  function segmented(label, items, current, onPick) {
+    const group = el('div', { class: 'petri-seg', role: 'group', 'aria-label': label });
+    const buttons = items.map((it) => {
+      const b = el('button', { type: 'button', class: 'petri-btn', 'aria-pressed': String(it.id === current), 'data-id': it.id, text: it.label });
+      b.addEventListener('click', () => onPick(it.id));
+      return b;
+    });
+    group.append(...buttons);
+    group.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      const i = buttons.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const j = clamp(i + step, 0, buttons.length - 1);
+      buttons[j].focus();
+      onPick(items[j].id);
+    });
+    return { group, buttons };
+  }
+
+  function switchBtn(label, onToggle) {
+    const b = el('button', { type: 'button', role: 'switch', class: 'petri-switch', 'aria-checked': 'false' }, [
+      el('span', { class: 'petri-track', 'aria-hidden': 'true' }), el('span', { text: label }),
+    ]);
+    b.addEventListener('click', () => onToggle(b.getAttribute('aria-checked') !== 'true'));
+    return b;
+  }
+
+  function field(label, body) {
+    return el('div', { class: 'petri-field' }, [el('div', { class: 'petri-field-label', text: label }), body]);
+  }
+
+  if (controls.includes('where')) {
+    ui.where = segmented('Where', BOUNDARIES, state.where, (id) => set({ where: id }));
+    ui.where.group.classList.add('petri-ladder');
+    controlsBox.append(field('Where', ui.where.group));
+  }
+  if (controls.includes('when')) {
+    ui.when = segmented('When', WHEN, state.when, (id) => set({ when: id }));
+    controlsBox.append(field('When', ui.when.group));
+  }
+  if (controls.includes('johnson')) {
+    ui.johnson = switchBtn(JOHNSON.title, (on) => set({ johnson: on }));
+    ui.range = el('input', { type: 'range', min: 1, max: 2, step: 1, value: 1, 'aria-label': 'Repair symbols t' });
+    ui.rangeOut = el('output', { class: 'petri-num' });
+    ui.rangeBox = el('label', { class: 'petri-range', hidden: true }, [el('span', { text: 'Repair symbols t' }), ui.range, ui.rangeOut]);
+    ui.range.addEventListener('input', () => set({ t: +ui.range.value }));
+    controlsBox.append(el('div', { class: 'petri-field' }, [ui.johnson, ui.rangeBox]));
+  }
+  if (controls.includes('threat')) {
+    ui.threat = switchBtn('Threat mode', (on) => set({ threat: on ? THREATS[0].id : null }));
+    ui.threats = segmented('Threat', THREATS, state.threat, (id) => set({ threat: id }));
+    ui.threats.group.hidden = true;
+    controlsBox.append(el('div', { class: 'petri-field' }, [ui.threat, ui.threats.group]));
+  }
+  if (!controlsBox.children.length) controlsBox.hidden = true;
+
+  // Panel: each section stacks its variants in one grid cell, so its height is the tallest variant.
+  const variantStack = (items, render) => {
+    const box = el('div', { class: 'petri-stack' });
+    const map = new Map(items.map((it) => {
+      const v = el('div', { class: 'petri-variant', 'data-id': it.id }, render(it));
+      box.append(v);
+      return [it.id, v];
+    }));
+    return { box, map };
+  };
+  const wherePanel = variantStack(BOUNDARIES, (b) => [
+    el('h3', { class: 'petri-h', text: cap(b.label) }),
+    el('p', { class: 'petri-tech' }, [el('span', { text: cap(b.tech) }), el('span', { class: 'petri-tag', text: b.built ? 'built' : 'studied' })]),
+    el('p', { text: b.says }),
+    el('p', { class: 'petri-not', text: b.not }),
+  ]);
+  ui.whereSection = el('section', { class: 'petri-sec' }, [
+    wherePanel.box,
+    el('p', { class: 'petri-not', text: 'The rings at 1 m, 10 m, 100 m and 1 km show true distance: the phone cannot read this.' }),
+  ]);
+  // the Where section only beside the Where control
+  if (controls.includes('where')) panel.append(ui.whereSection);
+
+  ui.liveLine = el('p', { class: 'petri-live petri-num' });
+  // the slide text explains the limit; the panel shows its numbers
+  ui.johnsonSection = el('section', { class: 'petri-sec', hidden: true }, [
+    el('h3', { class: 'petri-h', text: JOHNSON.title }),
+    ui.liveLine,
+  ]);
+  panel.append(ui.johnsonSection);
+
+  const threatPanel = variantStack(THREATS, (t) => [
+    el('h3', { class: 'petri-h', text: t.label }),
+    el('dl', { class: 'petri-dl' }, THREAT_LINES.flatMap(([k, label]) => [el('dt', { text: label }), el('dd', { text: t[k] })])),
+  ]);
+  ui.threatSection = el('section', { class: 'petri-sec', hidden: true }, [threatPanel.box]);
+  panel.append(ui.threatSection, el('p', { class: 'petri-note', text: COPY.simulated }));
+
+  // Legend
+  const legendItem = (svg, text) => el('li', {}, [svg, el('span', { text })]);
+  legend.append(
+    legendItem(swatch(shapeSvg('person', 'petri-f-ink2')), 'Person'),
+    legendItem(swatch(shapeSvg('place', 'petri-f-ink2')), 'Place'),
+    legendItem(swatch(shapeSvg('thing', 'petri-f-ink2')), 'Thing'),
+    ...COMMUNITIES.filter((c) => c.yours).map((c) => legendItem(swatch(shapeSvg('person', `petri-f-${c.id}`)), cap(c.name))),
+    legendItem(swatch(shapeSvg('person', 'petri-f-ink2 petri-faded')), 'Blinded: no shared community'),
+    legendItem(swatch(svgEl('circle', { cx: 8, cy: 8, r: 6, class: 'petri-l-ink2 petri-dashed' })), cap(COMMUNITIES.find((c) => !c.yours).name)),
+  );
+  ui.legendWeb = legendItem(swatch(svgEl('path', { d: 'M2 13 Q4 3 14 4', class: 'petri-l-seed' }), svgEl('circle', { cx: 14, cy: 4, r: 1.6, class: 'petri-f-ink2' })), 'Prior interaction: brighter is more recent, wider is more often');
+  ui.legendSame = legendItem(swatch(svgEl('circle', { cx: 8, cy: 8, r: 6, class: 'petri-l-ok' })), cap(JOHNSON.states.same));
+  ui.legendList = legendItem(swatch(svgEl('circle', { cx: 8, cy: 8, r: 6, class: 'petri-l-ok petri-dashed' })), cap(JOHNSON.states.list));
+  ui.legendApart = legendItem(swatch(shapeSvg('person', 'petri-f-ink2 petri-faint')), cap(JOHNSON.states.apart));
+  ui.legendThreat = el('li', {});
+  legend.append(ui.legendWeb, ui.legendSame, ui.legendList, ui.legendApart, ui.legendThreat);
+
+  // Model state
+  let world, epoch = -1, tSec = 0, epochPos, logs, heard = new Set(), ctxs = new Map(), stops = new Map();
+  let cls = new Map(), web = new Map(), order = [], hullSets = {}, sizeRoom = 2;
+  let size = 0, dpr = 1, R = 0, cx = 0, cy = 0;
+  let screen = new Map();
+  let hover = null, tapped = null, keyIndex = -1;
+  let raf = 0, last = 0, onScreen = false;
+  // true while the made-up log threat, not the switch, turned the Johnson limit on
+  let autoJohnson = state.threat === 'forged' && !state.johnson;
+  if (autoJohnson) state.johnson = true;
+
+  const unit = (p) => {
+    const d = Math.hypot(p.x, p.y);
+    if (d === 0) return [0, 0];
+    const k = radiusOf(d) / d;
+    return [p.x * k, p.y * k];
+  };
+  const toScreen = (u) => [cx + u[0] * R, cy + u[1] * R];
+
+  function buildWorld() {
+    const base = makeWorld(seed);
+    world = state.threat ? withThreat(base, state.threat) : base;
+    epoch = -1;
+    runEpoch(Math.floor(tSec / EPOCH_SEC));
+  }
+
+  function runEpoch(e) {
+    epoch = e;
+    epochPos = positionsAt(world, tSec);
+    logs = logsFor(world, epochPos, e);
+    heard = logs.get(0) || new Set();
+    sizeRoom = heard.size + 1;
+    for (const b of world.beacons) {
+      const p = epochPos.get(b.id), h = p.apparent || p;
+      const d = Math.hypot(h.x, h.y);
+      const ctx = { d, heard: heard.has(b.id), rssi: rssiAt(d, b.noiseDb) };
+      ctxs.set(b.id, ctx);
+      stops.set(b.id, stopOf(ctx, b));
+    }
+    order = world.beacons.map((b) => b.id).sort((a, b) => ctxs.get(a).d - ctxs.get(b).d);
+    keyIndex = tapped === null ? -1 : order.indexOf(tapped);
+    derive();
+    renderCard();
+  }
+
+  // Everything that depends on the epoch plus When, t and Johnson.
+  function derive() {
+    cls = classify(world, logs, tNow());
+    web = new Map(webFor(world, state.when).map((w) => [w.id, w]));
+    const shown = (b) => { const p = epochPos.get(b.id); return unit(p.apparent || p); };
+    const near = (b) => { const p = epochPos.get(b.id); return Math.hypot(p.x, p.y) <= 40; };
+    hullSets = {
+      communities: COMMUNITIES.map((c) => ({ c, pts: [...(c.yours ? [[0, 0]] : []), ...world.beacons.filter((b) => b.community === c.id && near(b)).map(shown)] })),
+      same: [[0, 0], ...world.beacons.filter((b) => cls.get(b.id)?.state === 'same').map(shown)],
+      list: [[0, 0], ...world.beacons.filter((b) => ['same', 'list'].includes(cls.get(b.id)?.state)).map(shown)],
+      group: world.beacons.filter((b) => b.threat && (b.threat.id === 'insiders' || b.threat.id === 'history')).map(shown),
+    };
+    syncUi();
+  }
+
+  // from three handles up t stops at s - 2: at s - 1 the room record is one symbol and every log is on the list
+  const tMax = () => Math.max(1, sizeRoom - 2);
+  function tNow() {
+    return clamp(state.t ?? defaultT(sizeRoom), 1, tMax());
+  }
+
+  function syncUi() {
+    const press = (seg, id) => seg && seg.buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    press(ui.where, state.where);
+    press(ui.when, state.when);
+    press(ui.threats, state.threat);
+    if (ui.johnson) {
+      ui.johnson.setAttribute('aria-checked', String(state.johnson));
+      ui.rangeBox.hidden = !state.johnson;
+      ui.range.max = String(tMax());
+      ui.range.value = String(tNow());
+      ui.rangeOut.textContent = String(tNow());
+    }
+    if (ui.threat) {
+      ui.threat.setAttribute('aria-checked', String(!!state.threat));
+      ui.threats.group.hidden = !state.threat;
+    }
+    for (const [id, v] of wherePanel.map) v.classList.toggle('is-on', id === state.where);
+    for (const [id, v] of threatPanel.map) v.classList.toggle('is-on', id === state.threat);
+    ui.johnsonSection.hidden = !state.johnson;
+    ui.threatSection.hidden = !state.threat;
+    const t = tNow();
+    const { unique, johnson } = repairRadii(sizeRoom, t);
+    ui.liveLine.textContent = `${sizeRoom} ${sizeRoom === 1 ? 'handle' : 'handles'}, ${t} repair ${t === 1 ? 'symbol' : 'symbols'}: one room up to ${unique} wrong ${unique === 1 ? 'sighting' : 'sightings'}, a short list up to ${johnson}`;
+
+    ui.legendWeb.hidden = state.when === 'now';
+    ui.legendSame.hidden = ui.legendList.hidden = ui.legendApart.hidden = !state.johnson;
+    ui.legendThreat.hidden = !state.threat;
+    if (state.threat) {
+      const th = THREATS.find((x) => x.id === state.threat);
+      ui.legendThreat.replaceChildren(swatch(...threatSvg(th.id)), el('span', { text: `Threat actor: ${th.label.toLowerCase()}` }));
+    }
+
+    const boundary = BOUNDARIES.find((b) => b.id === state.where);
+    const passing = world.beacons.filter((b) => passes(stops.get(b.id), state.where)).length;
+    const same = [...cls.values()].filter((c) => c.state === 'same').length;
+    const th = THREATS.find((x) => x.id === state.threat);
+    canvas.setAttribute('aria-label', [
+      `Simulated dish around you with ${world.beacons.length} beacons`,
+      state.where === 'earth' ? `all ${passing} shown, no Where filter` : `${passing} pass the ${boundary.label} boundary`,
+      state.when === 'now' ? 'no prior interactions shown' : `prior interactions within ${state.when}: ${web.size}`,
+      state.johnson ? `Johnson limit on, ${same} repair to one room` : 'Johnson limit off',
+      th ? `threat: ${th.label.toLowerCase()}` : 'no threat',
+    ].join('; ') + '. Arrow keys step through beacons by distance.');
+  }
+
+  function set(patch = {}) {
+    const threatChanged = 'threat' in patch && patch.threat !== state.threat;
+    for (const k of ['where', 'when', 'johnson', 't', 'threat']) if (k in patch) state[k] = patch[k];
+    // an explicit johnson in the patch wins over the made-up log rule
+    if ('johnson' in patch) autoJohnson = false;
+    else if (threatChanged) {
+      if (state.threat === 'forged' && !state.johnson) state.johnson = autoJohnson = true;
+      else if (state.threat !== 'forged' && autoJohnson) state.johnson = autoJohnson = false;
+    }
+    if (threatChanged) {
+      hover = tapped = null;
+      keyIndex = -1;
+      buildWorld();
+    } else {
+      derive();
+      renderCard();
+    }
+    requestDraw();
+  }
+
+  // Card
+  function renderCard() {
+    const id = hover ?? tapped;
+    const b = id && world.beacons.find((x) => x.id === id);
+    if (!b) {
+      cardBox.hidden = true;
+      return;
+    }
+    const a = card(world, b, ctxs.get(b.id));
+    cardBox.replaceChildren(el('dl', { class: 'petri-dl' }, CARD_KEYS.flatMap(([k, label]) => [el('dt', { text: label }), el('dd', { text: a[k] })])));
+    cardBox.hidden = false;
+  }
+
+  function hit(x, y) {
+    let best = null, bestD = HIT_PX;
+    for (const [id, [sx, sy]] of screen) {
+      const d = Math.hypot(sx - x, sy - y);
+      if (d < bestD) { bestD = d; best = id; }
+    }
+    return best;
+  }
+
+  const local = (e) => {
+    const r = canvas.getBoundingClientRect();
+    // CSS max-width can shrink the canvas below its drawing size
+    const k = r.width ? size / r.width : 1;
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
+  };
+  function onMove(e) {
+    if (e.pointerType !== 'mouse') return;
+    const id = hit(...local(e));
+    if (id !== hover) { hover = id; renderCard(); requestDraw(); }
+  }
+  function onLeave() {
+    if (hover !== null) { hover = null; renderCard(); requestDraw(); }
+  }
+  function onDown(e) {
+    // a tap or a key outranks the beacon the pointer last rested on
+    hover = null;
+    tapped = hit(...local(e));
+    keyIndex = tapped === null ? -1 : order.indexOf(tapped);
+    renderCard();
+    requestDraw();
+  }
+  function onKey(e) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (e.key === 'Escape' || step) hover = null;
+    if (e.key === 'Escape') { tapped = null; keyIndex = -1; }
+    else if (step) {
+      e.preventDefault();
+      keyIndex = keyIndex < 0 ? (step > 0 ? 0 : order.length - 1) : (keyIndex + step + order.length) % order.length;
+      tapped = order[keyIndex];
+    } else return;
+    renderCard();
+    requestDraw();
+  }
+
+  // Drawing
+  function resize() {
+    const w = stage.clientWidth;
+    if (!w) return;
+    const next = Math.min(MAX_SIZE, Math.floor(w));
+    dpr = window.devicePixelRatio || 1;
+    if (next === size && canvas.width === Math.round(next * dpr)) return;
+    size = next;
+    canvas.style.width = canvas.style.height = `${size}px`;
+    canvas.width = canvas.height = Math.round(size * dpr);
+    cx = cy = size / 2;
+    R = size / 2 - 8;
+    readColors();
+    requestDraw();
+  }
+
+  function circle(r) {
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TAU);
+  }
+
+  function drawBoundaries() {
+    for (const b of BOUNDARIES) {
+      const on = b.id === state.where;
+      // only the current Where line; the Earth rim stays
+      if (!on && b.kind !== 'graph') continue;
+      const a = on ? 0.75 : 0.16;
+      const r = radiusOf(b.d) * R;
+      g.save();
+      g.strokeStyle = rgba(colors.ink, a);
+      g.fillStyle = rgba(colors.ink, a);
+      if (b.kind === 'signal') {
+        const r0 = radiusOf(b.d / b.fuzz) * R, r1 = radiusOf(b.d * b.fuzz) * R;
+        const grad = g.createRadialGradient(cx, cy, r0, cx, cy, r1);
+        const peak = (r - r0) / (r1 - r0);
+        grad.addColorStop(0, rgba(colors.ink, 0));
+        grad.addColorStop(peak, rgba(colors.ink, on ? 0.14 : 0.04));
+        grad.addColorStop(1, rgba(colors.ink, 0));
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(cx, cy, r1, 0, TAU);
+        g.arc(cx, cy, r0, 0, TAU, true);
+        g.fill('evenodd');
+        g.setLineDash([4, 4]);
+        g.lineWidth = on ? 1.5 : 1;
+        circle(r);
+        g.stroke();
+      } else if (b.kind === 'route' || b.kind === 'place') {
+        // route: the reach of seven relay hops; place: the 25 km limit on a cast's position
+        g.lineWidth = on ? 1.5 : 1;
+        circle(r);
+        g.stroke();
+      } else if (b.kind === 'graph') {
+        g.lineWidth = on ? 2 : 1;
+        circle(R);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+
+  function drawRings() {
+    g.save();
+    g.strokeStyle = colors.ring;
+    g.lineWidth = 1.5;
+    for (const [d] of RINGS) {
+      circle(radiusOf(d) * R);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawRingLabels() {
+    g.save();
+    g.font = `11px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const [d, label] of RINGS) {
+      const y = cy - radiusOf(d) * R;
+      const w = g.measureText(label).width + 8;
+      g.fillStyle = colors.dish;
+      g.fillRect(cx - w / 2, y - 7, w, 14);
+      g.fillStyle = colors.ink2;
+      g.fillText(label, cx, y);
+    }
+    g.restore();
+  }
+
+  function hullScreen(pts) {
+    return paddedHull(pts.map(toScreen), 9);
+  }
+
+  function drawMembranes() {
+    // communities step back while the Johnson membranes are shown
+    const k = state.johnson ? 0.4 : 1;
+    for (const { c, pts } of hullSets.communities) {
+      if (!pts.length) continue;
+      const h = hullScreen(pts);
+      smoothPath(g, h);
+      g.save();
+      g.lineWidth = 1.5;
+      if (c.yours) {
+        g.fillStyle = rgba(colors[c.id], 0.1 * k);
+        g.fill();
+        g.strokeStyle = rgba(colors[c.id], 0.7 * k);
+      } else {
+        g.setLineDash([5, 4]);
+        g.strokeStyle = rgba(colors.ink2, 0.8 * k);
+      }
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawJohnson() {
+    g.save();
+    g.lineWidth = 1.5;
+    g.strokeStyle = colors.ok;
+    smoothPath(g, paddedHull(hullSets.list.map(toScreen), 16));
+    g.setLineDash([6, 4]);
+    g.stroke();
+    smoothPath(g, paddedHull(hullSets.same.map(toScreen), 11));
+    g.setLineDash([]);
+    g.fillStyle = rgba(colors.ok, 0.08);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function curve(x0, y0, x1, y1, bend) {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(mx - (y1 - y0) * bend, my + (x1 - x0) * bend, x1, y1);
+  }
+
+  function beaconAlpha(b) {
+    // threat actors stay in full view at every stop
+    if (b.threat) return 1;
+    const community = COMMUNITIES.find((c) => c.id === b.community);
+    let a = community && community.yours ? 1 : 0.45;
+    if (b.zone === 'city' || b.zone === 'earth') a = 0.2;
+    if (!passes(stops.get(b.id), state.where)) a = Math.min(a, 0.15);
+    if (state.johnson && !['same', 'list'].includes(cls.get(b.id)?.state)) a *= 0.4;
+    return a;
+  }
+
+  function draw() {
+    if (!size || !world) return;
+    const pos = reduceMq.matches ? epochPos : positionsAt(world, tSec);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, size, size);
+
+    // dish and rim
+    g.fillStyle = colors.dish;
+    circle(R);
+    g.fill();
+    g.strokeStyle = colors.line;
+    g.lineWidth = 1;
+    g.stroke();
+
+    drawBoundaries();
+    drawRings();
+    drawMembranes();
+    if (state.johnson) drawJohnson();
+
+    // screen positions; keys on one device are drawn as a stack
+    screen = new Map();
+    for (const b of world.beacons) {
+      const p = pos.get(b.id);
+      screen.set(b.id, toScreen(unit(p.apparent || p)));
+    }
+    const keys = world.beacons.filter((b) => b.threat && b.threat.id === 'keys');
+    if (keys.length) {
+      const [kx, ky] = keys.map((b) => screen.get(b.id)).reduce((s, q) => [s[0] + q[0] / keys.length, s[1] + q[1] / keys.length], [0, 0]);
+      keys.forEach((b, i) => screen.set(b.id, [kx + (i - 2.5) * 3, ky - (i - 2.5) * 3]));
+    }
+
+    // prior-interaction web
+    if (state.when !== 'now') {
+      g.save();
+      g.lineCap = 'round';
+      for (const [id, w] of web) {
+        const b = world.beacons.find((x) => x.id === id);
+        const [x, y] = screen.get(id);
+        const recency = 1 - Math.log10(1 + w.last) / Math.log10(31);
+        g.strokeStyle = rgba(colors.seed, (0.2 + 0.6 * recency) * Math.min(1, beaconAlpha(b) * 2));
+        g.lineWidth = 1 + 2 * Math.min(1, (w.n - 1) / 4);
+        curve(cx, cy, x, y, 0.18);
+        g.stroke();
+      }
+      g.restore();
+    }
+
+    // threat overlays under the marks
+    g.save();
+    g.strokeStyle = rgba(colors.threat, 0.75);
+    g.lineWidth = 1.25;
+    for (const b of world.beacons) {
+      if (!b.threat || b.threat.role !== 'ghost') continue;
+      const p = pos.get(b.id), [tx, ty] = toScreen(unit(p)), [ax, ay] = screen.get(b.id);
+      g.setLineDash([4, 4]);
+      curve(tx, ty, ax, ay, 0.12);
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.arc(tx, ty, 3, 0, TAU);
+      g.stroke();
+    }
+    if (hullSets.group.length) {
+      const members = world.beacons.filter((b) => b.threat && (b.threat.id === 'insiders' || b.threat.id === 'history'));
+      if (state.threat === 'history') {
+        g.strokeStyle = rgba(colors.threat, 0.5);
+        for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+          const [x0, y0] = screen.get(members[i].id), [x1, y1] = screen.get(members[j].id);
+          curve(x0, y0, x1, y1, 0.25);
+          g.stroke();
+        }
+      }
+      g.strokeStyle = rgba(colors.threat, 0.85);
+      g.setLineDash([4, 3]);
+      smoothPath(g, paddedHull(members.map((b) => screen.get(b.id)), 14));
+      g.stroke();
+    }
+    g.restore();
+
+    // beacons: blinded first, then yours, then threat actors
+    const rank = (b) => (b.threat ? 2 : COMMUNITIES.find((c) => c.id === b.community)?.yours ? 1 : 0);
+    const sorted = world.beacons.slice().sort((a, b) => rank(a) - rank(b));
+    for (const b of sorted) {
+      const [x, y] = screen.get(b.id);
+      const community = COMMUNITIES.find((c) => c.id === b.community);
+      const yours = community && community.yours;
+      const a = beaconAlpha(b);
+      const r = b.threat && b.threat.id === 'keys' ? 4 : 5;
+      g.save();
+      g.globalAlpha = a;
+      if (web.has(b.id) && state.when !== 'now') {
+        g.strokeStyle = colors.ink2;
+        g.lineWidth = 1;
+        markPath(g, b.kind, x, y, r + 4);
+        g.stroke();
+      }
+      if (b.threat || yours) {
+        g.fillStyle = colors.dish;
+        markPath(g, b.kind, x, y, r + 2);
+        g.fill();
+      }
+      const role = b.threat && b.threat.role;
+      if (role === 'forger') {
+        g.strokeStyle = colors.threat;
+        g.lineWidth = 1.75;
+        markPath(g, 'person', x, y, r);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(x - r - 2, y + r + 2);
+        g.lineTo(x + r + 2, y - r - 2);
+        g.stroke();
+      } else if (role === 'taken') {
+        g.fillStyle = colors[b.community] || colors.ink2;
+        g.beginPath();
+        g.arc(x, y, r, Math.PI / 2, Math.PI * 1.5);
+        g.fill();
+        g.fillStyle = colors.threat;
+        g.beginPath();
+        g.arc(x, y, r, -Math.PI / 2, Math.PI / 2);
+        g.fill();
+        g.strokeStyle = colors.threat;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(x, y, r + 4, 0, TAU);
+        g.stroke();
+      } else {
+        g.fillStyle = b.threat ? colors.threat : yours ? colors[b.community] : colors.ink2;
+        markPath(g, b.kind, x, y, r);
+        g.fill();
+      }
+      g.restore();
+    }
+
+    // focus ring on the selected beacon
+    const sel = hover ?? tapped;
+    if (sel !== null && screen.has(sel)) {
+      const [x, y] = screen.get(sel);
+      g.save();
+      g.strokeStyle = colors.ink;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(x, y, 10, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
+
+    drawRingLabels();
+
+    // you
+    g.save();
+    g.fillStyle = colors.dish;
+    g.beginPath();
+    g.arc(cx, cy, 9, 0, TAU);
+    g.fill();
+    g.fillStyle = colors.ink;
+    g.beginPath();
+    g.arc(cx, cy, 7, 0, TAU);
+    g.fill();
+    g.font = `12px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    g.fillText(COPY.you, cx, cy + 12);
+    g.restore();
+  }
+
+  // Animation
+  const running = () => !reduceMq.matches && onScreen && document.visibilityState === 'visible';
+
+  function frame(now) {
+    // moving between screens changes DPR without a resize; runs while raf is set so no second loop starts
+    if ((window.devicePixelRatio || 1) !== dpr) resize();
+    raf = 0;
+    if (!running()) return;
+    tSec += Math.min(0.1, (now - (last || now)) / 1000);
+    last = now;
+    const e = Math.floor(tSec / EPOCH_SEC);
+    if (e !== epoch) runEpoch(e);
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function requestDraw() {
+    if (running()) {
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    } else {
+      draw();
+    }
+  }
+
+  function onMotionChange() {
+    if (reduceMq.matches) {
+      tSec = 0;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      runEpoch(0);
+    }
+    requestDraw();
+  }
+  function onSchemeChange() {
+    readColors();
+    requestDraw();
+  }
+  function onVisibility() {
+    requestDraw();
+  }
+  // the canvas is a bitmap: redraw it in the light tokens before the page is printed
+  function onBeforePrint() {
+    printing = true;
+    readColors();
+    draw();
+  }
+  function onAfterPrint() {
+    printing = false;
+    readColors();
+    requestDraw();
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    onScreen = entries.some((x) => x.isIntersecting);
+    requestDraw();
+  });
+  const ro = new ResizeObserver(resize);
+
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerleave', onLeave);
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('keydown', onKey);
+  reduceMq.addEventListener('change', onMotionChange);
+  darkMq.addEventListener('change', onSchemeChange);
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('beforeprint', onBeforePrint);
+  window.addEventListener('afterprint', onAfterPrint);
+
+  readColors();
+  buildWorld();
+  io.observe(canvas);
+  ro.observe(stage);
+  resize();
+
+  return {
+    set,
+    destroy() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      io.disconnect();
+      ro.disconnect();
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerleave', onLeave);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('keydown', onKey);
+      reduceMq.removeEventListener('change', onMotionChange);
+      darkMq.removeEventListener('change', onSchemeChange);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      root.textContent = '';
+      root.classList.remove('petri');
+    },
+  };
+}
+
+return { mountPetri };
+})();
+const PETRI = M_view;
+const HASH = () => { try { return parent.location.hash; } catch { return location.hash; } };
+const SETHASH = (h) => { try { parent.history.replaceState(null, '', h); } catch { /* no host access */ } };
+// Deck navigation, hash sync and Petri mounting.
+const slides = Array.from(document.querySelectorAll('section.slide'));
+const currentEl = document.querySelector('[data-deck-current]');
+const totalEl = document.querySelector('[data-deck-total]');
+const prevBtn = document.querySelector('[data-deck="prev"]');
+const nextBtn = document.querySelector('[data-deck="next"]');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+let current = Math.max(0, slides.findIndex((s) => '#' + s.id === HASH()));
+
+function show(index) {
+  current = index;
+  if (currentEl) currentEl.textContent = String(index + 1);
+  if (prevBtn) prevBtn.disabled = index === 0;
+  if (nextBtn) nextBtn.disabled = index === slides.length - 1;
+  const hash = '#' + slides[index].id;
+  if (HASH() !== hash) SETHASH(hash);
+}
+
+function go(index) {
+  const target = Math.min(slides.length - 1, Math.max(0, index));
+  slides[target].scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  show(target);
+}
+
+// Slide crossing the middle of the viewport is the current one.
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) show(slides.indexOf(entry.target));
+  }
+}, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
+slides.forEach((s) => observer.observe(s));
+
+if (totalEl) totalEl.textContent = String(slides.length);
+if (slides.length) show(current);
+
+prevBtn?.addEventListener('click', () => go(current - 1));
+nextBtn?.addEventListener('click', () => go(current + 1));
+
+const FORWARD = new Set(['ArrowDown', 'PageDown', ' ', 'ArrowRight']);
+const BACK = new Set(['ArrowUp', 'PageUp', 'ArrowLeft']);
+const SKIP = '.petri, [data-petri], input, select, textarea, [contenteditable]';
+// Space activates these natively; arrows still turn slides.
+const ACTIVATE = 'button, summary';
+
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target instanceof Element ? e.target : null;
+  if (t && t.closest(SKIP)) return;
+  if (t && e.key === ' ' && t.closest(ACTIVATE)) return;
+  const back = BACK.has(e.key) || (e.key === ' ' && e.shiftKey);
+  if (!back && !FORWARD.has(e.key)) return;
+  e.preventDefault();
+  go(current + (back ? -1 : 1));
+});
+
+function parseInitial(el) {
+  try {
+    return JSON.parse(el.dataset.initial || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function parseControls(el) {
+  return (el.dataset.controls || '').split(',').map((c) => c.trim()).filter(Boolean);
+}
+
+function fallback(el) {
+  if (el.childElementCount) return;
+  const p = document.createElement('p');
+  p.className = 'petri-fallback';
+  p.textContent = 'The interactive dish could not load in this browser.';
+  el.append(p);
+}
+
+async function mountAll() {
+  const hosts = Array.from(document.querySelectorAll('[data-petri]'));
+  if (!hosts.length) return;
+  let mountPetri;
+  try {
+    ({ mountPetri } = PETRI);
+  } catch (err) {
+    console.warn('petri: import failed', err);
+    hosts.forEach(fallback);
+    return;
+  }
+  for (const el of hosts) {
+    try {
+      mountPetri(el, { initial: parseInitial(el), controls: parseControls(el) });
+    } catch (err) {
+      console.warn('petri: mount failed', err);
+      fallback(el);
+    }
+  }
+}
+
+// Hash link: re-land once dishes, load and fonts have set slide heights.
+const landing = HASH() && slides.some((s) => '#' + s.id === HASH()) ? current : -1;
+
+async function start() {
+  await mountAll();
+  if (landing < 0) return;
+  if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
+  await document.fonts.ready;
+  const land = () => slides[landing].scrollIntoView({ behavior: 'instant', block: 'start' });
+  requestAnimationFrame(land);
+  // Lazy images load once the slide is in view; land again after them.
+  await Promise.all(Array.from(slides[landing].querySelectorAll('img'), (i) => i.decode().catch(() => {})));
+  if (current === landing) requestAnimationFrame(land);
+}
+
+start();
+
+</script>
+</head>
+<body>
+<main id="deck">
+
+<section class="slide solo" id="origin" aria-labelledby="h-origin">
+  <div class="slide-inner">
+    <div class="text">
+      <h2 id="h-origin">Anonymous Collaboration<br>→ Network States</h2>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="premise" aria-labelledby="h-premise">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">Coincidence</p>
+      <h1 id="h-premise">A New Social Currency</h1>
+      <p class="premise-sub">Based on:</p>
+      <ul class="premise-list">
+        <li>who you've met,</li>
+        <li>what you were doing,</li>
+        <li>when and where you've been,</li>
+        <li>how it was verified and</li>
+        <li>why it matters.</li>
+      </ul>
+      <p class="premise-lead">Each member is sovereign:</p>
+      <ul class="premise-list">
+        <li>they own their own data</li>
+        <li>they opt-in to any community</li>
+        <li>they can remain private to new communities</li>
+        <li>while building reputation through presence</li>
+      </ul>
+      <p class="premise-lead">We propose a research project that combines:</p>
+      <ul class="premise-list">
+        <li>Farcaster as the social graph</li>
+        <li>BitChat as the transport layer of BLE, NFC, UWB</li>
+        <li>Personal beacons broadcasting tokens</li>
+        <li>Community certificates to bind trust</li>
+        <li>Crypto binding of tokens and certificates</li>
+      </ul>
+      <p class="small">Working draft, November 2026. HereCaster is the first application. Nothing here is a product guarantee or an offer of any token.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 400 400" role="img" aria-labelledby="t-motif">
+        <title id="t-motif">A dish of about thirty beacons with two community membranes, one beacon at the centre and six curved lines of prior interactions reaching out from it.</title>
+        <circle class="svg-dish" cx="200" cy="200" r="185"/>
+        <ellipse class="svg-mem-cohort" cx="140" cy="140" rx="82" ry="66" transform="rotate(-20 140 140)"/>
+        <ellipse class="svg-mem-studio" cx="268" cy="272" rx="88" ry="62" transform="rotate(25 268 272)"/>
+        <g class="svg-web">
+          <path d="M200 200 Q200 156 163 129"/>
+          <path d="M200 200 Q257 209 305 177"/>
+          <path d="M200 200 Q236 136 231 62"/>
+          <path d="M200 200 Q131 223 86 279"/>
+          <path d="M200 200 Q217 274 272 326"/>
+          <path d="M200 200 Q137 157 59 155"/>
+        </g>
+        <g class="svg-dot">
+          <circle cx="223" cy="200" r="5"/><circle cx="173" cy="225" r="5"/><circle cx="204" cy="153" r="5"/>
+          <circle cx="258" cy="163" r="5"/><circle cx="181" cy="272" r="5"/><circle cx="116" cy="235" r="5"/>
+          <circle cx="240" cy="114" r="5"/><circle cx="305" cy="177" r="5"/><circle cx="136" cy="291" r="5"/>
+          <circle cx="78" cy="205" r="5"/><circle cx="289" cy="111" r="5"/><circle cx="194" cy="329" r="5"/>
+          <circle cx="335" cy="218" r="5"/><circle cx="86" cy="279" r="5"/><circle cx="231" cy="62" r="5"/>
+          <circle cx="59" cy="155" r="5"/><circle cx="337" cy="137" r="5"/><circle cx="141" cy="342" r="5"/>
+          <circle cx="147" cy="53" r="5"/><circle cx="341" cy="274" r="5"/><circle cx="185" cy="86" r="5"/>
+        </g>
+        <g class="svg-fill-cohort">
+          <circle cx="163" cy="129" r="5"/><circle cx="110" cy="148" r="5"/><circle cx="138" cy="189" r="5"/><circle cx="115" cy="98" r="5"/>
+        </g>
+        <g class="svg-fill-studio">
+          <circle cx="234" cy="244" r="5"/><circle cx="280" cy="229" r="5"/><circle cx="291" cy="277" r="5"/><circle cx="230" cy="295" r="5"/><circle cx="272" cy="326" r="5"/>
+        </g>
+        <circle class="svg-fill-seed" cx="200" cy="200" r="9"/>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="today" aria-labelledby="h-today">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">HereCaster</p>
+      <h2 id="h-today">Scan or Opt-in?</h2>
+      <p>Today, for each event, someone puts up a QR code, you take out your phone, take a picture, and claim an NFT. Over and over and over again. Or maybe, you were offline,  or the presenter moved to the next screen. Oh well.</p>
+      <p>Instead, you opt-in to a community you trust, and over the course of the next few days, or weeks, you simply show up. You can be online or offline, it doesn't matter. Your phone does the rest. Frictionless.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 340" role="img" aria-labelledby="t-today">
+        <title id="t-today">On the left a person scans a code on a stand and a photo of that code works from anywhere; on the right, after one opt-in, the phones in a room are linked to each other and each phone is a beacon.</title>
+        <defs>
+          <marker id="arr-today-copy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="svg-fill-ink2" d="M0 0L10 5L0 10Z"/>
+          </marker>
+        </defs>
+        <rect class="svg-today-panel" x="6" y="6" width="304" height="328" rx="12"/>
+        <rect class="svg-today-panel svg-today-proposed" x="330" y="6" width="304" height="328" rx="12"/>
+        <g transform="translate(0 18)">
+          <line class="svg-today-ground" x1="20" y1="216" x2="296" y2="216"/>
+          <path class="svg-today-beam" d="M146 107L146 117L112 132L112 72Z"/>
+          <path class="svg-today-ink" d="M70 142V216M50 216H90"/>
+          <rect class="svg-today-box" x="30" y="62" width="80" height="80" rx="6"/>
+          <path class="svg-today-qr" transform="translate(36 68)" d="M0 0h28v28h-28z M4 4h20v20h-20z M8 8h12v12h-12z M40 0h28v28h-28z M44 4h20v20h-20z M48 8h12v12h-12z M0 40h28v28h-28z M4 44h20v20h-20z M8 48h12v12h-12z M32 4h4v4h-4z M36 12h4v4h-4z M32 20h4v4h-4z M0 32h4v4h-4z M8 36h4v4h-4z M16 32h4v4h-4z M24 36h4v4h-4z M32 32h4v4h-4z M36 36h4v4h-4z M44 32h4v4h-4z M52 36h4v4h-4z M60 32h4v4h-4z M64 36h4v4h-4z M32 44h4v4h-4z M40 40h4v4h-4z M48 44h4v4h-4z M56 40h4v4h-4z M64 48h4v4h-4z M36 52h4v4h-4z M44 56h4v4h-4z M52 52h4v4h-4z M60 60h4v4h-4z M40 64h4v4h-4z M48 64h4v4h-4z M64 64h4v4h-4z M56 56h4v4h-4z M32 60h4v4h-4z"/>
+          <g class="svg-today-ink">
+            <circle cx="180" cy="100" r="11"/>
+            <path d="M180 111V166M180 166L167 214M180 166L193 214M180 124L158 113M180 126L196 152"/>
+          </g>
+          <rect class="svg-today-box" x="146" y="100" width="13" height="23" rx="3"/>
+          <path class="svg-today-copy" d="M90 56Q170 8 246 100" marker-end="url(#arr-today-copy)"/>
+          <g transform="translate(228 108) rotate(-6 28 33)">
+            <rect class="svg-today-photo" x="0" y="0" width="56" height="66" rx="3"/>
+            <path class="svg-today-qr" transform="translate(5 5) scale(.676)" d="M0 0h28v28h-28z M4 4h20v20h-20z M8 8h12v12h-12z M40 0h28v28h-28z M44 4h20v20h-20z M48 8h12v12h-12z M0 40h28v28h-28z M4 44h20v20h-20z M8 48h12v12h-12z M32 4h4v4h-4z M36 12h4v4h-4z M32 20h4v4h-4z M0 32h4v4h-4z M8 36h4v4h-4z M16 32h4v4h-4z M24 36h4v4h-4z M32 32h4v4h-4z M36 36h4v4h-4z M44 32h4v4h-4z M52 36h4v4h-4z M60 32h4v4h-4z M64 36h4v4h-4z M32 44h4v4h-4z M40 40h4v4h-4z M48 44h4v4h-4z M56 40h4v4h-4z M64 48h4v4h-4z M36 52h4v4h-4z M44 56h4v4h-4z M52 52h4v4h-4z M60 60h4v4h-4z M40 64h4v4h-4z M48 64h4v4h-4z M64 64h4v4h-4z M56 56h4v4h-4z M32 60h4v4h-4z"/>
+          </g>
+        </g>
+        <rect class="svg-today-on" x="344" y="17" width="34" height="20" rx="10"/>
+        <circle class="svg-today-knob" cx="368" cy="27" r="7"/>
+        <rect class="svg-today-chip" x="538" y="15" width="82" height="24" rx="12"/>
+        <rect class="svg-dish" x="340" y="52" width="280" height="196" rx="10"/>
+        <g class="svg-edge">
+          <path d="M394 116L480 94L566 126L564 206L478 186L390 204Z M480 94L478 186 M394 116L478 186"/>
+        </g>
+        <g class="svg-today-halo">
+          <circle cx="394" cy="116" r="24"/><circle cx="480" cy="94" r="24"/><circle cx="566" cy="126" r="24"/>
+          <circle cx="390" cy="204" r="24"/><circle cx="478" cy="186" r="24"/><circle cx="564" cy="206" r="24"/>
+        </g>
+        <g class="svg-today-box">
+          <rect x="387" y="104" width="14" height="24" rx="3"/><rect x="473" y="82" width="14" height="24" rx="3"/><rect x="559" y="114" width="14" height="24" rx="3"/>
+          <rect x="383" y="192" width="14" height="24" rx="3"/><rect x="471" y="174" width="14" height="24" rx="3"/><rect x="557" y="194" width="14" height="24" rx="3"/>
+        </g>
+        <g class="svg-text">
+          <text x="20" y="32" font-weight="600">today</text>
+          <text x="388" y="32" font-weight="600">opt in to School</text>
+          <text x="20" y="274">scan a code at a stand</text>
+          <text x="344" y="274">every phone is a beacon</text>
+        </g>
+        <g class="svg-text-2">
+          <text x="579" y="32" text-anchor="middle">proposed</text>
+          <text x="352" y="74">room</text>
+          <text x="20" y="298">a photo of the code</text>
+          <text x="20" y="322">works from anywhere</text>
+          <text x="344" y="298">phones vouch for each other</text>
+          <text x="344" y="322">built: each phone counts encounters</text>
+        </g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="questions" aria-labelledby="h-questions">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">The record</p>
+      <h2 id="h-questions">The six interrogatives</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Interrogative</th><th scope="col">Decomposition</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Who</th><td>singleton id of person place or thing</td></tr>
+            <tr><th scope="row">What</th><td>type of transaction, range, probability</td></tr>
+            <tr><th scope="row">When</th><td>time, duration, range, precision</td></tr>
+            <tr><th scope="row">Where</th><td>GPS, velocity, range, title</td></tr>
+            <tr><th scope="row">How</th><td>Smart contract</td></tr>
+            <tr><th scope="row">Why</th><td>Optional Intent</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 420 450" role="img" aria-labelledby="t-six">
+        <title id="t-six">Six nodes on a ring, labelled who, what, when, where, how and why, each joined to one centre dot labelled one event. Below: one token in provenance chain.</title>
+        <circle class="svg-ring" cx="210" cy="210" r="150"/>
+        <g class="svg-spoke">
+          <line x1="210" y1="210" x2="210" y2="60"/><line x1="210" y1="210" x2="340" y2="135"/>
+          <line x1="210" y1="210" x2="340" y2="285"/><line x1="210" y1="210" x2="210" y2="360"/>
+          <line x1="210" y1="210" x2="80" y2="285"/><line x1="210" y1="210" x2="80" y2="135"/>
+        </g>
+        <g class="svg-node">
+          <circle cx="210" cy="60" r="32"/><circle cx="340" cy="135" r="32"/><circle cx="340" cy="285" r="32"/>
+          <circle cx="210" cy="360" r="32"/><circle cx="80" cy="285" r="32"/><circle cx="80" cy="135" r="32"/>
+        </g>
+        <g class="svg-text" text-anchor="middle">
+          <text x="210" y="65">Who</text><text x="340" y="140">What</text><text x="340" y="290">When</text>
+          <text x="210" y="365">Where</text><text x="80" y="290">How</text><text x="80" y="140">Why</text>
+        </g>
+        <circle class="svg-fill-seed" cx="210" cy="210" r="9"/>
+        <rect class="svg-chip" x="166" y="226" width="88" height="24" rx="12"/>
+        <text class="svg-text" x="210" y="243" text-anchor="middle">one event</text>
+        <text class="svg-text" x="210" y="436" text-anchor="middle">one token in provenance chain</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide wide cols" id="ride" aria-labelledby="h-ride">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">An example</p>
+      <h2 id="h-ride">One ride, six interrogatives</h2>
+      <p>Consider a shuttle ride: Ayan arrives at 14:00, and Mira rides with him from pickup A to an apartment at address B. We label this trip T14 and its shuttle S1. A current member credential, yesterday's driver record and today's timestamp could all be authentic while describing different rides.</p>
+      <p>The question joins who, what, when, where, how, and optional why. HereCaster connects records to one event and discloses enough for a verifier to check that connection. Why can be implicit: the apartment address suggests that Mira intends to go to the apartment.</p>
+      <p class="small">A proposed trial. The trip labels and the eligibility rule are illustrative.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 1357 348" role="img" aria-labelledby="t-ride">
+        <title id="t-ride">One query about a shuttle ride on a single line: Mira with Ayan, trip T14 and shuttle S1, 14:00, pickup A to apartment B, eligible member, and an optional intent in brackets. Cards for who, when and how sit above their parts of the line; cards for what, where and the optional why sit below theirs. Each arrow points at its own part.</title>
+        <defs>
+          <marker id="arr-ride-studio" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path class="svg-fill-studio" d="M0 0L10 5L0 10Z"/>
+          </marker>
+          <marker id="arr-ride-seed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path class="svg-fill-seed" d="M0 0L10 5L0 10Z"/>
+          </marker>
+        </defs>
+        <rect class="svg-ride-card" x="73" y="6" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t svg-ride-b" x="228" y="36" text-anchor="middle">Who</text>
+        <text class="svg-ride-t" x="228" y="62" text-anchor="middle">Passenger and driver</text>
+        <rect class="svg-ride-card" x="430" y="6" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t svg-ride-b" x="585" y="36" text-anchor="middle">When</text>
+        <text class="svg-ride-t" x="585" y="62" text-anchor="middle">This half-hour service slot</text>
+        <rect class="svg-ride-card" x="846" y="6" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t svg-ride-b" x="1001" y="36" text-anchor="middle">How</text>
+        <text class="svg-ride-t" x="1001" y="62" text-anchor="middle">Eligibility constraint</text>
+        <rect class="svg-mem-studio" x="10" y="136" width="1337" height="70" rx="14"/>
+        <text class="svg-ride-head" x="34" y="178">One query:</text>
+        <text class="svg-ride-t svg-ride-b" x="228" y="178" text-anchor="middle">Mira with Ayan</text>
+        <text class="svg-ride-t svg-ride-b" x="427" y="178" text-anchor="middle">trip T14, shuttle S1</text>
+        <text class="svg-ride-t svg-ride-b" x="585" y="178" text-anchor="middle">14:00</text>
+        <text class="svg-ride-t svg-ride-b" x="768" y="178" text-anchor="middle">pickup A to apartment B</text>
+        <text class="svg-ride-t svg-ride-b" x="1001" y="178" text-anchor="middle">eligible member</text>
+        <text class="svg-ride-why svg-ride-b" x="1220" y="178" text-anchor="middle">[go to the apartment]</text>
+        <g class="svg-ride-sep">
+          <text x="318" y="178" text-anchor="middle">/</text>
+          <text x="537" y="178" text-anchor="middle">/</text>
+          <text x="633" y="178" text-anchor="middle">/</text>
+          <text x="904" y="178" text-anchor="middle">/</text>
+          <text x="1098" y="178" text-anchor="middle">/</text>
+        </g>
+        <rect class="svg-ride-card" x="272" y="266" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t svg-ride-b" x="427" y="296" text-anchor="middle">What</text>
+        <text class="svg-ride-t" x="427" y="322" text-anchor="middle">The ride and shuttle</text>
+        <rect class="svg-ride-card" x="613" y="266" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t svg-ride-b" x="768" y="296" text-anchor="middle">Where</text>
+        <text class="svg-ride-t" x="768" y="322" text-anchor="middle">Pickup and apartment address</text>
+        <rect class="svg-ride-card-why" x="1037" y="266" width="310" height="76" rx="10"/>
+        <text class="svg-ride-t" x="1192" y="296" text-anchor="middle"><tspan class="svg-ride-b">Why</tspan> (optional)</text>
+        <text class="svg-ride-t" x="1192" y="322" text-anchor="middle">Intent inferred from address</text>
+        <g class="svg-ride-arrow">
+          <line x1="158" y1="152" x2="298" y2="152"/>
+          <line x1="557" y1="152" x2="613" y2="152"/>
+          <line x1="924" y1="152" x2="1078" y2="152"/>
+          <line x1="338" y1="192" x2="517" y2="192"/>
+          <line x1="653" y1="192" x2="884" y2="192"/>
+          <line x1="228" y1="85" x2="228" y2="147" marker-end="url(#arr-ride-studio)"/>
+          <line x1="585" y1="85" x2="585" y2="147" marker-end="url(#arr-ride-studio)"/>
+          <line x1="1001" y1="85" x2="1001" y2="147" marker-end="url(#arr-ride-studio)"/>
+          <line x1="427" y1="263" x2="427" y2="197" marker-end="url(#arr-ride-studio)"/>
+          <line x1="768" y1="263" x2="768" y2="197" marker-end="url(#arr-ride-studio)"/>
+        </g>
+        <line class="svg-ride-arrow-why" x1="1118" y1="192" x2="1323" y2="192"/>
+        <line class="svg-ride-arrow-why" x1="1220" y1="263" x2="1220" y2="197" marker-end="url(#arr-ride-seed)"/>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="connection" aria-labelledby="h-connection">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">HereCaster</p>
+      <h2 id="h-connection">One connection between two phones</h2>
+      <p>Each phone advertises a short handle. When two meet, they exchange a fresh, signed record that names both handles and the time window.</p>
+      <p>The signed exchange runs on iOS and on Android. A signature shows which key signed. It does not show who held the phone or how far away it was.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 340" role="img" aria-labelledby="t-connection">
+        <title id="t-connection">Phone B advertises a short handle over Bluetooth, phone A answers with a fresh challenge, B returns a signed response, and each phone stores a matching signed record that names both handles, the epoch and a nonce.</title>
+        <defs>
+          <marker id="arr-connection-msg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="svg-fill-studio" d="M0 0L10 5L0 10Z"/>
+          </marker>
+        </defs>
+        <g class="svg-spoke">
+          <line x1="120" y1="50" x2="120" y2="222"/>
+          <line x1="520" y1="50" x2="520" y2="222"/>
+        </g>
+        <rect class="svg-connection-phone" x="65" y="12" width="110" height="38" rx="10"/>
+        <rect class="svg-connection-phone" x="465" y="12" width="110" height="38" rx="10"/>
+        <g class="svg-connection-glyph">
+          <rect x="81" y="21" width="12" height="20" rx="3"/>
+          <line x1="85" y1="37" x2="89" y2="37"/>
+          <rect x="481" y="21" width="12" height="20" rx="3"/>
+          <line x1="485" y1="37" x2="489" y2="37"/>
+        </g>
+        <g class="svg-text">
+          <text x="101" y="36">Phone A</text>
+          <text x="501" y="36">Phone B</text>
+        </g>
+        <g class="svg-arrow">
+          <line x1="518" y1="94" x2="124" y2="94" marker-end="url(#arr-connection-msg)"/>
+          <line x1="122" y1="144" x2="516" y2="144" marker-end="url(#arr-connection-msg)"/>
+          <line x1="518" y1="194" x2="124" y2="194" marker-end="url(#arr-connection-msg)"/>
+        </g>
+        <g class="svg-text" text-anchor="middle">
+          <text x="320" y="82">B advertises a short handle over Bluetooth</text>
+          <text x="320" y="132">A answers with a fresh challenge</text>
+          <text x="320" y="182">B returns a signed response</text>
+        </g>
+        <rect class="svg-connection-record" x="20" y="222" width="200" height="108" rx="12"/>
+        <rect class="svg-connection-record" x="420" y="222" width="200" height="108" rx="12"/>
+        <g class="svg-text">
+          <text class="svg-connection-title" x="36" y="248">Signed record</text>
+          <text x="36" y="272">handle A + handle B</text>
+          <text x="36" y="294">epoch (time window)</text>
+          <text x="36" y="316">nonce (used once)</text>
+          <text class="svg-connection-title" x="436" y="248">Signed record</text>
+          <text x="436" y="272">handle A + handle B</text>
+          <text x="436" y="294">epoch (time window)</text>
+          <text x="436" y="316">nonce (used once)</text>
+        </g>
+        <g class="svg-text-2" text-anchor="middle">
+          <text x="320" y="270">each phone keeps</text>
+          <text x="320" y="292">a matching copy</text>
+        </g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="time" aria-labelledby="h-time">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">HereCaster</p>
+      <h2 id="h-time">Time, in epochs</h2>
+      <p>Handles rotate every 600 seconds, so a listener cannot follow one device for long. A meeting is a set of epochs in which two phones found each other.</p>
+      <p>Proposed: a daily hash of the records in a public log, so a record can later show it existed that day.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 296" role="img" aria-labelledby="t-time">
+        <title id="t-time">A timeline of 600 second epochs in which phones A and B show a new handle every epoch and meet in epochs 1, 3 and 5, with a proposed daily hash of the day's records going to a public log, drawn dashed.</title>
+        <defs>
+          <marker id="arr-time-met" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path class="svg-fill-studio" d="M0 0L10 5L0 10Z"/>
+          </marker>
+          <marker id="arr-time-hash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="svg-fill-ink2" d="M0 0L10 5L0 10Z"/>
+          </marker>
+        </defs>
+        <g class="svg-text-2">
+          <text x="20" y="38">epoch</text>
+        </g>
+        <g class="svg-text-2" text-anchor="middle">
+          <text x="128" y="38">1</text><text x="192" y="38">2</text><text x="256" y="38">3</text><text x="320" y="38">4</text>
+          <text x="384" y="38">5</text><text x="448" y="38">6</text><text x="512" y="38">…</text><text x="576" y="38">144</text>
+        </g>
+        <g class="svg-spoke">
+          <line x1="96" y1="50" x2="608" y2="50"/>
+          <line x1="96" y1="44" x2="96" y2="56"/><line x1="160" y1="44" x2="160" y2="56"/><line x1="224" y1="44" x2="224" y2="56"/>
+          <line x1="288" y1="44" x2="288" y2="56"/><line x1="352" y1="44" x2="352" y2="56"/><line x1="416" y1="44" x2="416" y2="56"/>
+          <line x1="480" y1="44" x2="480" y2="56"/><line x1="544" y1="44" x2="544" y2="56"/><line x1="608" y1="44" x2="608" y2="56"/>
+        </g>
+        <rect class="svg-time-lane" x="12" y="66" width="600" height="36" rx="6"/>
+        <rect class="svg-time-lane" x="12" y="152" width="600" height="36" rx="6"/>
+        <g class="svg-time-met">
+          <rect x="98" y="62" width="60" height="130" rx="6"/>
+          <rect x="226" y="62" width="60" height="130" rx="6"/>
+          <rect x="354" y="62" width="60" height="130" rx="6"/>
+        </g>
+        <g class="svg-chip">
+          <rect x="102" y="70" width="52" height="28" rx="6"/><rect x="166" y="70" width="52" height="28" rx="6"/>
+          <rect x="230" y="70" width="52" height="28" rx="6"/><rect x="294" y="70" width="52" height="28" rx="6"/>
+          <rect x="358" y="70" width="52" height="28" rx="6"/><rect x="422" y="70" width="52" height="28" rx="6"/>
+          <rect x="550" y="70" width="52" height="28" rx="6"/>
+          <rect x="102" y="156" width="52" height="28" rx="6"/><rect x="166" y="156" width="52" height="28" rx="6"/>
+          <rect x="230" y="156" width="52" height="28" rx="6"/><rect x="294" y="156" width="52" height="28" rx="6"/>
+          <rect x="358" y="156" width="52" height="28" rx="6"/><rect x="422" y="156" width="52" height="28" rx="6"/>
+          <rect x="550" y="156" width="52" height="28" rx="6"/>
+        </g>
+        <g class="svg-arrow">
+          <line x1="128" y1="108" x2="128" y2="146" marker-start="url(#arr-time-met)" marker-end="url(#arr-time-met)"/>
+          <line x1="256" y1="108" x2="256" y2="146" marker-start="url(#arr-time-met)" marker-end="url(#arr-time-met)"/>
+          <line x1="384" y1="108" x2="384" y2="146" marker-start="url(#arr-time-met)" marker-end="url(#arr-time-met)"/>
+        </g>
+        <g class="svg-text">
+          <text x="20" y="89">phone A</text>
+          <text x="20" y="132">met</text>
+          <text x="20" y="175">phone B</text>
+        </g>
+        <g class="svg-text" text-anchor="middle">
+          <text x="128" y="89">7f3a</text><text x="192" y="89">c41e</text><text x="256" y="89">09bd</text><text x="320" y="89">e26f</text>
+          <text x="384" y="89">5a80</text><text x="448" y="89">b3d7</text><text x="512" y="89">…</text><text x="576" y="89">d91c</text>
+          <text x="128" y="175">2c9e</text><text x="192" y="175">f05b</text><text x="256" y="175">81a4</text><text x="320" y="175">6de2</text>
+          <text x="384" y="175">3b17</text><text x="448" y="175">a9c0</text><text x="512" y="175">…</text><text x="576" y="175">47fe</text>
+        </g>
+        <g class="svg-spoke">
+          <line x1="96" y1="206" x2="608" y2="206"/>
+          <line x1="96" y1="198" x2="96" y2="206"/><line x1="608" y1="198" x2="608" y2="206"/>
+        </g>
+        <g class="svg-text-2">
+          <text x="96" y="228">one day = 144 epochs of 600 s</text>
+        </g>
+        <line class="svg-time-proposed" x1="352" y1="206" x2="352" y2="247" marker-end="url(#arr-time-hash)"/>
+        <rect class="svg-time-proposed" x="294" y="250" width="116" height="30" rx="6"/>
+        <line class="svg-time-proposed" x1="410" y1="265" x2="465" y2="265" marker-end="url(#arr-time-hash)"/>
+        <rect class="svg-time-proposed" x="468" y="250" width="116" height="30" rx="6"/>
+        <g class="svg-text" text-anchor="middle">
+          <text x="352" y="270">daily hash</text>
+          <text x="526" y="270">public log</text>
+        </g>
+        <g class="svg-text-2">
+          <text x="284" y="270" text-anchor="end">proposed</text>
+        </g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide wide" id="petri" aria-labelledby="h-petri">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">The Petri dish</p>
+      <h2 id="h-petri">A gathering, seen from your phone</h2>
+      <p>You are at the centre. Rings mark true distance, each ten times farther out, which the phone cannot read. What it has are boundaries of different kinds. Pick one.</p>
+    </div>
+    <div class="figure">
+      <div data-petri data-initial='{"where":"building","when":"days"}' data-controls="where,when"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide cols" id="johnson" aria-labelledby="h-johnson">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">The Johnson limit</p>
+      <h2 id="h-johnson">How different can two logs be and still be one room?</h2>
+      <p>Each phone logs the handles it heard in an epoch. Two phones in one room hold nearly the same log. Treat your log of s handles as a room record with t repair symbols.</p>
+      <p>With up to t/2 wrong sightings, rounded down, a log repairs to exactly one room. Up to the Johnson limit, <span class="math"><i>s</i> − √<span class="radicand"><i>s</i> (<i>s</i> − <i>t</i> − 1)</span></span>, it repairs to a short list, and an earlier commitment picks the right one. Past the limit there is no repair.</p>
+      <p>For 15 handles and 10 repair symbols that is 5 wrong sightings, then 7.</p>
+      <aside class="since">
+        <h3>What it is not</h3>
+        <p>A distance. It measures agreement between logs. It is not part of the working design: missed sightings only lower a count, and the limit gives honest and dishonest logs the same allowance.</p>
+      </aside>
+    </div>
+    <div class="figure">
+      <div data-petri data-initial='{"where":"building","johnson":true}' data-controls="johnson"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide" id="threat" aria-labelledby="h-threat">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">Threat mode</p>
+      <h2 id="h-threat">What an attacker brings</h2>
+      <p>An attack is a mix of keys, radios, accounts, relays, people and time. Each route is shown by what it needs and what limits it. Pick a route.</p>
+    </div>
+    <div class="figure">
+      <div data-petri data-initial='{"where":"room","threat":"relay"}' data-controls="threat,where"></div>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+<section class="slide" id="web" aria-labelledby="h-web">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">The premise</p>
+      <h2 id="h-web">Trust as a web of prior interactions</h2>
+      <p>Keep the order of meetings, not only the map. The same three people, met in a different order, support different conclusions.</p>
+      <p>Trust should grow from histories that were corroborated separately. More devices in one hand add nothing. Friends who travel together remain separate people.</p>
+      <p>Each question gets one of three answers: supported, contradicted or unknown. There is no single trust score.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 300" role="img" aria-labelledby="t-web">
+        <title id="t-web">Two rows of A, B and C. When A meets B and then B meets C, what A passed on reaches C. When B meets C and then A meets B, it stops at B.</title>
+        <defs>
+          <marker id="arr-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="svg-fill-studio" d="M0 0L10 5L0 10Z"/>
+          </marker>
+        </defs>
+        <g class="svg-text-2">
+          <text x="40" y="34">A meets B, then B meets C</text>
+          <text x="40" y="184">B meets C, then A meets B</text>
+        </g>
+        <g class="svg-spoke">
+          <line x1="100" y1="80" x2="500" y2="80"/>
+          <line x1="100" y1="226" x2="500" y2="226"/>
+        </g>
+        <g class="svg-arrow">
+          <line x1="100" y1="124" x2="490" y2="124" marker-end="url(#arr-web)"/>
+          <line x1="100" y1="270" x2="292" y2="270" marker-end="url(#arr-web)"/>
+        </g>
+        <g class="svg-node">
+          <circle cx="100" cy="80" r="20"/><circle cx="300" cy="80" r="20"/><circle cx="500" cy="80" r="20"/>
+          <circle cx="100" cy="226" r="20"/><circle cx="300" cy="226" r="20"/><circle cx="500" cy="226" r="20"/>
+        </g>
+        <g class="svg-text" text-anchor="middle">
+          <text x="100" y="85">A</text><text x="300" y="85">B</text><text x="500" y="85">C</text>
+          <text x="100" y="231">A</text><text x="300" y="231">B</text><text x="500" y="231">C</text>
+        </g>
+        <g class="svg-text">
+          <text x="512" y="129">reaches C</text>
+          <text x="314" y="275">does not reach C</text>
+        </g>
+      </svg>
+      <figcaption>Same map, different order.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="here" aria-labelledby="h-here">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">HereCaster</p>
+      <h2 id="h-here">The Here filter</h2>
+      <p>Where and When pick who the graph lights. Where has four steps: room, building, city and Earth. When has seven: now, 1 h, today, week, month, year and all.</p>
+      <p>Room is a direct signal of −80 dBm or more. Building adds weaker direct signals and relays of up to seven hops. City adds longer relays and records made up to 25 km from where the phone is now. Earth sets no limit on place.</p>
+      <p>With Here on, each record also stores the phone's GPS position, so a record made more than 150 m away counts only at city or Earth. A position is a claim: the token list shows DePIN, FOAM and Witness checks, all unchecked in this build.</p>
+      <p>In the All view, a When step lights the accounts it adds to the step on its left and, if any, dims the rest. Now, and all short of Earth, light all who pass.</p>
+      <p class="small">Room and building are signal-strength categories, not measured distances.</p>
+    </div>
+    <figure class="device">
+      <img src="/assets/6afd865c961e7f98ae5b58c0_herecaster-zfold-2026-11-18.png" width="1128" height="1252" loading="lazy" alt="HereCaster on a Z Fold8 with test data: the All view with community hulls around you and the Network State card open, the When slider at the bottom left set to year, the tabs Graph, Near, Tokens and Cast in the middle, and the Where slider at the bottom right set to building">
+      <figcaption>HereCaster on a Z Fold8, with test data</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="slide solo" id="applies" aria-labelledby="h-applies">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">Applications</p>
+      <h2 id="h-applies">Deployments</h2>
+      <ul class="plain">
+        <li><strong>Communities:</strong> Personal Social graphs for Network States</li>
+        <li><strong>Commerce:</strong> Logistics, Credit, Provenance</li>
+        <li><strong>AI Inference:</strong> Aligned Intent</li>
+        <li><strong>Social Networks:</strong> Ground Truth</li>
+      </ul>
+      <p class="small">All four are hypotheses. There is no partner, pilot result or revenue.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide solo" id="stages" aria-labelledby="h-stages">
+  <div class="slide-inner">
+    <div class="text">
+      <h2 id="h-stages">Deployment stages</h2>
+      <ol class="steps">
+        <li>In-house at NS School/State
+          <ul>
+            <li>NS + Farcaster + bitcaster + token exchange</li>
+            <li>opt-in with HereCaster on iPhone or Android</li>
+            <li>compare metrics with QR Code</li>
+            <li>detect false Positives and Negatives for QR and Near</li>
+          </ul>
+        </li>
+        <li>Deploy Generic Apps to Events and Sister State Events
+          <ul>
+            <li>Network Conference 2027?</li>
+            <li>Frontier, Zuzalu, The Mu, Edge, etc</li>
+          </ul>
+        </li>
+        <li>B2B for logistics
+          <ul>
+            <li>KZ?</li>
+            <li>Personal contact in Bay Area</li>
+          </ul>
+        </li>
+        <li>B2C for private chain
+          <ul>
+            <li>exfiltrate and ingest test</li>
+            <li>ingest contacts</li>
+            <li>ingest YC, FB, WhatsApp, Telegram, Signal, X</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide solo" id="sources" aria-labelledby="h-sources">
+  <div class="slide-inner">
+    <div class="text">
+      <p class="kicker">Sources</p>
+      <h2 id="h-sources">Bibliography</h2>
+      <ol class="refs">
+        <li>Warren Stringer. <i>Anonymous Collaboration: how to share interests without a trusted 3rd party</i>. RSA Data Security Conference, 1998.</li>
+        <li>S. M. Johnson. A new upper bound for error-correcting codes. <i>IRE Transactions on Information Theory</i> 8(3): 203–207, 1962.</li>
+        <li>V. Guruswami and M. Sudan. Improved decoding of Reed–Solomon and algebraic-geometry codes. <i>IEEE Transactions on Information Theory</i> 45(6): 1757–1767, 1999.</li>
+        <li>J. Heer and d. boyd. Vizster: visualizing online social networks. <i>IEEE Symposium on Information Visualization</i>: 32–39, 2005. idl.uw.edu/papers/vizster.</li>
+        <li>H. Yu, P. B. Gibbons, M. Kaminsky and F. Xiao. SybilLimit: a near-optimal social network defense against Sybil attacks. <i>IEEE Symposium on Security and Privacy</i>, 2008.</li>
+        <li>T. Lovett et al. Inferring proximity from Bluetooth Low Energy RSSI with unscented Kalman smoothers. arXiv:2007.05057, 2020.</li>
+        <li>P. Staat et al. Analog physical-layer relay attacks with application to Bluetooth and phase-based ranging. arXiv:2202.06554, 2022.</li>
+        <li>P. Sheng et al. BFT-PoLoc: a Byzantine fortified trigonometric proof of location protocol using Internet delays. arXiv:2403.13230, 2024.</li>
+        <li>Witness Chain. Proof of Location mainnet: introduction. docs.witnesschain.com.</li>
+        <li>EigenLayer overview. docs.eigencloud.xyz.</li>
+        <li><i>HereCaster: Private Evidence for Shared Events</i>, V2. Working paper written with Astra 6.0 and Fable 5.1, 11 November 2026. Unpublished.</li>
+        <li>NearCaster. github.com/musesum/NearCaster. MIT licence.</li>
+        <li>BitChat for iOS. github.com/permissionlesstech/bitchat. The Unlicense.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</main>
+<nav class="deck-nav" aria-label="Slides">
+  <span class="deck-count" aria-live="polite"><span data-deck-current>1</span> / <span data-deck-total>15</span></span>
+  <button type="button" class="deck-btn" data-deck="prev" aria-label="Previous slide">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5L10 7.5L15 12.5"/></svg>
+  </button>
+  <button type="button" class="deck-btn" data-deck="next" aria-label="Next slide">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5"/></svg>
+  </button>
+</nav>
+</body>
+</html>

@@ -1,13 +1,17 @@
 # deepmuse-site
 
-Static deepmuse.com, migrated from Webflow (site `5bfdb0fbfcbce248a41bba88`). Served by GitHub Pages; video served from Cloudflare R2 at `media.deepmuse.com`.
+Static deepmuse.com, migrated from Webflow (site `5bfdb0fbfcbce248a41bba88`). Served by GitHub Pages; video is served from `/videos/` in this repo.
 
-## Import
-1. Webflow Designer → Export code → zip.
-2. Run `backup-webflow.sh` (asset + live-page backup).
-3. `scripts/import-webflow-export.sh webflow-export.zip deepmuse-backup`
-4. Check that "Remaining external Webflow refs" prints `none`.
-5. Upload `*.mp4` / `*.webm` from the backup to the R2 bucket `deepmuse-media`, named without the 24-char Webflow id prefix.
+## Build
+The site is built from a wget mirror of the live site (no Webflow export needed):
+1. `bash backup-webflow.sh` (asset + live-page backup to `deepmuse-backup/`).
+2. Mirror the pages with `wget --page-requisites --span-hosts --adjust-extension -e robots=off` (no `--convert-links`).
+3. `python3 -I scripts/build-from-mirror.py MIRROR --extra EXTRA --backup deepmuse-backup`
+4. It must print `Remaining external Webflow refs: none`.
+
+Known missing: `/videos/rsi-screen-1080p.mp4` (Webflow returns 403 for the original upload).
+
+`scripts/import-webflow-export.sh` is the older path for a Webflow Code Export zip.
 
 ## Pages
 Settings → Pages → Deploy from branch `main`, `/` root. Custom domain `www.deepmuse.com` (see `CNAME`).
